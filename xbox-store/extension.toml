@@ -1,18 +1,18 @@
-# Microsoft / Xbox: la biblioteca de la cuenta Microsoft (Xbox, Game Pass y
-# Minecraft) como una tienda de Heronite. Inicia sesión con device code, lee el
-# historial de títulos de Xbox y los entitlements de Minecraft, y sincroniza
-# con store.sync sin duplicar juegos que ya vienen de Steam, Epic o GOG.
+# Microsoft / Xbox: the Microsoft account library (Xbox, Game Pass and
+# Minecraft) as a Heronite store. Signs in with the device code flow, reads the
+# Xbox title history and the Minecraft entitlements, and syncs with store.sync
+# without duplicating games that already come from Steam, Epic or GOG.
 api = 1
 id = "xbox-store"
 name = "Microsoft / Xbox"
 version = "0.1.0"
 author = "Pinox"
 license = "GPL-3.0"
-description = "Tu cuenta Microsoft: biblioteca de Xbox/Game Pass y Minecraft, sin duplicar los juegos que ya tienes en Steam u otras tiendas."
+description = "Your Microsoft account: Xbox/Game Pass library and Minecraft, without duplicating the games you already have on Steam or other stores."
 main = "main.js"
 
-# Arranca con Heronite para publicar el estado guardado y refrescar en segundo
-# plano; los comandos se atienden siempre.
+# Starts with Heronite to publish the saved status and refresh in the
+# background; commands are always handled.
 [activation]
 on = ["startup", "command:sync", "command:account", "command:signOut", "command:openStore"]
 
@@ -24,19 +24,19 @@ hosts = [
 ]
 rate = "6/s"
 
-# auth.oauth: abrir la página de Microsoft en el navegador (device code).
-# secrets: el refresh token de Microsoft en el keyring del sistema (los tokens
-# de Xbox son de corta duración y solo viven en memoria).
+# auth.oauth: open the Microsoft page in the browser (device code).
+# secrets: the Microsoft refresh token in the system keyring (Xbox tokens are
+# short-lived and live only in memory).
 [permissions.auth]
 oauth = true
 secrets = true
 
-# "hidden" para no volver a crear como visible un juego que el usuario ocultó.
+# "hidden" so a game the user hid is not created again as visible.
 [permissions.library]
 read = ["games", "hidden"]
 store = true
 
-# Cada 6 horas: refresca tokens y vuelve a sincronizar la biblioteca.
+# Every 6 hours: refresh tokens and sync the library again.
 [permissions.background]
 every = "6h"
 
@@ -48,17 +48,17 @@ install = ["handoff"]
 
 [[contributes.commands]]
 id = "sync"
-label = "Sincronizar Microsoft / Xbox"
+label = "Sync Microsoft / Xbox"
 icon = "refresh"
 
 [[contributes.commands]]
 id = "account"
-label = "Cuenta de Microsoft / Xbox"
+label = "Microsoft / Xbox account"
 icon = "user"
 
 [[contributes.commands]]
 id = "signOut"
-label = "Cerrar sesión de Microsoft / Xbox"
+label = "Sign out of Microsoft / Xbox"
 icon = "log-out"
 
 [[contributes.nav_pages]]
@@ -67,19 +67,18 @@ label = "Microsoft / Xbox"
 icon = "gamepad"
 surface = "account"
 
-# En un juego de otra tienda que también está en Xbox (su tarjeta lleva la
-# insignia "Xbox"), abre su ficha de la Microsoft Store en el navegador.
+# On a game from another store that is also on Xbox (its card carries the
+# "Xbox" badge), opens its Microsoft Store page in the browser.
 [[contributes.game_menu]]
 id = "openStore"
-label = "Abrir ficha en Microsoft Store"
+label = "Open Microsoft Store page"
 icon = "external-link"
 command = "openStore"
 when = "ext.xbox-store.game.owned == true"
 
-# "owned": el juego también está en Xbox (se pone en los juegos que ya existen
-# en la biblioteca, para no crear una tarjeta duplicada). `sync` lo guarda el
-# host: la insignia y el menú siguen ahí tras reiniciar, antes de la próxima
-# sincronización.
+# "owned": the game is also on Xbox (set on games that already exist in the
+# library, so no duplicate card is created). The host keeps it with `sync`:
+# the badge and the menu stay there after a restart, before the next sync.
 [[data]]
 key = "owned"
 scope = "game"
@@ -105,74 +104,74 @@ text = "Xbox"
 [[settings]]
 key = "accountStatus"
 type = "status"
-label = "Cuenta"
+label = "Account"
 bind = "data:status"
 
 [[settings]]
 key = "lastSync"
 type = "status"
-label = "Última sincronización"
+label = "Last sync"
 bind = "data:last_sync"
 
 [[settings]]
 key = "openAccount"
 type = "view"
-label = "Cuenta y sincronización"
+label = "Account and sync"
 surface = "account"
 
 [[settings]]
 key = "clientId"
 type = "text"
-label = "Client ID de Entra"
+label = "Entra Client ID"
 placeholder = "00000000-0000-0000-0000-000000000000"
-help = "El Application (client) ID de tu registro en Microsoft Entra. Los pasos están en el README de la extensión."
+help = "The Application (client) ID of your Microsoft Entra registration. The steps are in the extension README."
 
 [[settings]]
 key = "minecraftLauncher"
 type = "text"
-label = "Lanzador de Minecraft (ruta)"
+label = "Minecraft launcher (path)"
 placeholder = "/usr/bin/minecraft-launcher"
-help = "Ruta absoluta del ejecutable o script que abre el lanzador oficial de Minecraft: Java Edition. Si se deja vacía, la entrada de Java se lista como informativa y no se puede abrir desde Heronite."
+help = "Absolute path of the executable or script that opens the official Minecraft: Java Edition launcher. If left empty, the Java entry is listed as informational and cannot be opened from Heronite."
 
 [[settings]]
 key = "dedupe"
 type = "switch"
-label = "No duplicar juegos que ya están en la biblioteca"
+label = "Don't duplicate games already in the library"
 default = true
-help = "Si un título de Xbox ya aparece desde Steam, Epic o GOG, se marca su tarjeta con la insignia Xbox en vez de crear otra."
+help = "If an Xbox title already appears from Steam, Epic or GOG, its card gets the Xbox badge instead of a new card being created."
 
 [[settings]]
 key = "windowsStore"
 type = "switch"
-label = "Este equipo es Windows"
+label = "This computer runs Windows"
 default = false
-help = "Guarda el plan de instalación con el enlace de la app de Microsoft Store (ms-windows-store://) en vez de la ficha web. Heronite 2.1.0 todavía no ejecuta ese plan; los juegos de Xbox instalados ya los lee su integración nativa."
+help = "Saves the install plan with the Microsoft Store app link (ms-windows-store://) instead of the web page. Heronite 2.1.0 does not run that plan yet; installed Xbox games are already read by its native integration."
 
 [[settings]]
 key = "includeApps"
 type = "switch"
-label = "Incluir aplicaciones y juegos solo de consola"
+label = "Include apps and console-only games"
 default = false
-help = "Por defecto solo se añaden juegos con versión de PC, que son los que este equipo puede instalar o jugar."
+help = "By default only games with a PC version are added, since those are the ones this computer can install or play."
 
 [[settings]]
 key = "minecraft"
 type = "switch"
-label = "Añadir Minecraft y sus entitlements"
+label = "Add Minecraft and its entitlements"
 default = true
-help = "Minecraft: Java Edition se abre con el lanzador oficial si indicas su ruta; sin ruta, se lista como informativo. La API de Minecraft necesita aprobación de Microsoft."
+help = "Minecraft: Java Edition opens with the official launcher if you set its path; without a path, it is listed as informational. The Minecraft API needs Microsoft approval."
 
 [[settings]]
 key = "syncNow"
 type = "button"
-label = "Sincronizar ahora"
+label = "Sync now"
 action = "sync"
 variant = "primary"
 
 [[settings]]
 key = "signOut"
 type = "button"
-label = "Cerrar sesión"
+label = "Sign out"
 action = "signOut"
 variant = "danger"
-confirm = "Se borrarán de la biblioteca los juegos añadidos por Xbox y los tokens guardados en el keyring."
+confirm = "The games added by Xbox and the tokens saved in the keyring will be removed from the library."

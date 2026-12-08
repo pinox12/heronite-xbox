@@ -1,8 +1,8 @@
-// Banco de pruebas de la extensión Microsoft / Xbox.
+// Test bench for the Microsoft / Xbox extension.
 //
-// No habla con Microsoft ni con Xbox: `makeCtx` simula las llamadas del host
-// (`ctx.call`) y las respuestas HTTP, y comprueba lo que la extensión pide,
-// guarda y publica. Se ejecuta con `node tests/test.mjs` (o `npm test`).
+// It never talks to Microsoft or Xbox: `makeCtx` simulates the host calls
+// (`ctx.call`) and the HTTP responses, and checks what the extension asks for,
+// saves and publishes. Run it with `node tests/test.mjs` (or `npm test`).
 
 import assert from "node:assert/strict";
 
@@ -18,7 +18,7 @@ import { runSync, signOut } from "../xbox-store/src/sync.js";
 import { onCommand } from "../xbox-store/main.js";
 
 // ---------------------------------------------------------------------------
-// Simulador del host.
+// Host simulator.
 
 let nextXuid = 1000;
 
@@ -76,7 +76,7 @@ function makeCtx(options = {}) {
     if (url.includes("api.minecraftservices.com/minecraft/profile")) {
       return ctx.minecraft?.profile ? json(ctx.minecraft.profile) : json({}, 404);
     }
-    throw new Error(`GET inesperado: ${url}`);
+    throw new Error(`unexpected GET: ${url}`);
   }
 
   function fakePost(args) {
@@ -118,7 +118,7 @@ function makeCtx(options = {}) {
       }));
       return json({ statlistscollection: [{ stats }] });
     }
-    throw new Error(`POST inesperado: ${url}`);
+    throw new Error(`unexpected POST: ${url}`);
   }
 
   ctx.call = async (name, args = {}) => {
@@ -177,14 +177,14 @@ function makeCtx(options = {}) {
       case "http.post":
         return fakePost(args);
       default:
-        throw new Error(`llamada al host inesperada: ${name}`);
+        throw new Error(`unexpected host call: ${name}`);
     }
   };
 
   return ctx;
 }
 
-// Títulos de ejemplo, con la forma que devuelve titlehub.
+// Example titles, in the shape titlehub returns them.
 function title(overrides = {}) {
   return {
     titleId: "1",
@@ -203,21 +203,21 @@ function byTitle(ctx, name) {
 }
 
 // ---------------------------------------------------------------------------
-// Pruebas.
+// Tests.
 
 const tests = [];
 function test(name, fn) {
   tests.push({ name, fn });
 }
 
-test("sincroniza títulos de PC y Minecraft, y deja fuera apps, DLC y consola", async () => {
+test("syncs PC titles and Minecraft, and leaves out apps, DLC and console", async () => {
   const ctx = makeCtx({
     titles: [
       title({ titleId: "1", name: "Halo Infinite", productId: "9AAAAAAA" }),
       title({ titleId: "2", name: "Forza Horizon 5", productId: "9BBBBBBB", devices: ["PC"] }),
-      title({ titleId: "3", name: "Solo consola", devices: ["XboxOne"] }),
-      title({ titleId: "4", name: "Una app", type: "Application" }),
-      title({ titleId: "5", name: "Un DLC", detail: { isDlc: true } }),
+      title({ titleId: "3", name: "Console only", devices: ["XboxOne"] }),
+      title({ titleId: "4", name: "An app", type: "Application" }),
+      title({ titleId: "5", name: "A DLC", detail: { isDlc: true } }),
     ],
     minutes: { "1": 120 },
     minecraft: { names: ["game_minecraft"], profile: { name: "Steve" } },
@@ -248,10 +248,10 @@ test("sincroniza títulos de PC y Minecraft, y deja fuera apps, DLC y consola", 
   assert.equal(ctx.state.sync.total, 3);
   assert.equal(ctx.state.sync.known.length, 3);
   assert.equal(ctx.data.status.tone, "success");
-  assert.match(ctx.data.last_sync.text, /3 juegos de Xbox/);
+  assert.match(ctx.data.last_sync.text, /3 Xbox games/);
 });
 
-test("no duplica un juego de Steam: lo marca y guarda su ficha de la Store", async () => {
+test("does not duplicate a Steam game: it badges it and saves its Store page", async () => {
   const ctx = makeCtx({
     titles: [title()],
     library: [{ key: "steam:halo", appName: "steam_halo", store: "steam", title: "Halo Infinite" }],
@@ -267,7 +267,7 @@ test("no duplica un juego de Steam: lo marca y guarda su ficha de la Store", asy
   assert.deepEqual(ctx.state.sync.badged, ["steam:halo"]);
 });
 
-test("una tarjeta de la biblioteca nativa de Xbox no recibe la insignia", async () => {
+test("a card from the native Xbox library does not get the badge", async () => {
   const ctx = makeCtx({
     titles: [title()],
     library: [{ key: "xbox:halo", appName: "xbox_halo", store: "xbox", title: "Halo Infinite" }],
@@ -281,7 +281,7 @@ test("una tarjeta de la biblioteca nativa de Xbox no recibe la insignia", async 
   assert.equal(Object.keys(ctx.state.sync.pages).length, 0);
 });
 
-test("un juego oculto no recibe insignia; una tarjeta visible gana a la oculta", async () => {
+test("a hidden game gets no badge; a visible card wins over the hidden one", async () => {
   const hidden = makeCtx({
     titles: [title()],
     library: [{ key: "steam:halo", appName: "steam_halo", store: "steam", title: "Halo Infinite", hidden: true }],
@@ -300,7 +300,7 @@ test("un juego oculto no recibe insignia; una tarjeta visible gana a la oculta",
   assert.deepEqual(both.badges, [{ gameKey: "gog:halo", key: "owned", value: true }]);
 });
 
-test("las entradas de la propia extensión no cuentan como duplicados", async () => {
+test("the extension's own entries are not counted as duplicates", async () => {
   const ctx = makeCtx({
     titles: [title()],
     library: [
@@ -314,7 +314,7 @@ test("las entradas de la propia extensión no cuentan como duplicados", async ()
   assert.equal(ctx.badges.length, 0);
 });
 
-test("el historial \"Minecraft\" no eclipsa la entrada de Java Edition", async () => {
+test("the \"Minecraft\" history entry does not shadow the Java Edition entry", async () => {
   const ctx = makeCtx({
     titles: [title({ titleId: "77", name: "Minecraft", devices: ["PC"] })],
     minecraft: { names: ["game_minecraft"], profile: { name: "Alex" } },
@@ -329,7 +329,7 @@ test("el historial \"Minecraft\" no eclipsa la entrada de Java Edition", async (
   assert.equal(ctx.state.sync.total, 1);
 });
 
-test("la ruta del lanzador decide cómo se abre Java Edition", () => {
+test("the launcher path decides how Java Edition opens", () => {
   const linux = minecraftJavaEntry({ launcher: "/usr/bin/minecraft-launcher" });
   assert.equal(linux.platform, "linux");
   assert.equal(linux.installed, true);
@@ -343,7 +343,7 @@ test("la ruta del lanzador decide cómo se abre Java Edition", () => {
   assert.equal(informational.installPlan.kind, "handoff");
 });
 
-test("las entradas de Xbox usan el enlace de la Store según la plataforma", () => {
+test("Xbox entries use the Store link for the platform", () => {
   const web = xboxEntry(title(), { windows: false });
   assert.equal(web.installPlan.uri, webStoreUrl("9AAAAAAA"));
 
@@ -355,7 +355,7 @@ test("las entradas de Xbox usan el enlace de la Store según la plataforma", () 
   assert.equal(bedrock.extra.productId, "9NBLGGH2JHXJ");
 });
 
-test("wantedTitle filtra apps, DLC, demos y títulos solo de consola", () => {
+test("wantedTitle filters apps, DLC, demos and console-only titles", () => {
   assert.equal(wantedTitle(title()), true);
   assert.equal(wantedTitle(title({ devices: ["XboxOne"] })), false);
   assert.equal(wantedTitle(title({ devices: ["XboxOne"] }), { all: true }), true);
@@ -365,7 +365,7 @@ test("wantedTitle filtra apps, DLC, demos y títulos solo de consola", () => {
   assert.equal(wantedTitle(title({ type: "Demo" }), { all: true }), false);
 });
 
-test("un historial vacío con la misma cuenta no borra la biblioteca", async () => {
+test("an empty history with the same account does not wipe the library", async () => {
   const ctx = makeCtx({ titles: [title()] });
   await runSync(ctx);
   const kept = ctx.state.sync;
@@ -378,12 +378,12 @@ test("un historial vacío con la misma cuenta no borra la biblioteca", async () 
   assert.deepEqual(ctx.state.sync, kept);
 });
 
-test("otra cuenta con historial vacío retira lo que añadió la anterior", async () => {
+test("another account with an empty history removes what the previous one added", async () => {
   const ctx = makeCtx({
     titles: [],
-    account: { xuid: "222", gamertag: "Nueva" },
+    account: { xuid: "222", gamertag: "New" },
     storage: {
-      account: { xuid: "111", gamertag: "Antigua" },
+      account: { xuid: "111", gamertag: "Old" },
       sync: { total: 1, known: ["xbox-title-1"], badged: ["steam:old"] },
     },
   });
@@ -396,7 +396,7 @@ test("otra cuenta con historial vacío retira lo que añadió la anterior", asyn
   assert.equal(ctx.state.account.xuid, "222");
 });
 
-test("openStore abre la ficha guardada y avisa si no hay ninguna", async () => {
+test("openStore opens the saved page and warns when there is none", async () => {
   const ctx = makeCtx({
     secrets: { msRefreshToken: null },
     storage: { sync: { pages: { "steam:halo": "https://www.microsoft.com/store/apps/9AAAAAAA" } } },
@@ -408,13 +408,13 @@ test("openStore abre la ficha guardada y avisa si no hay ninguna", async () => {
 
   const missing = await onCommand({ command: "openStore", gameKey: "steam:other" }, ctx);
   assert.equal(missing.ok, false);
-  assert.match(ctx.notifications.at(-1).message, /Sincroniza/);
+  assert.match(ctx.notifications.at(-1).message, /Sync/);
 });
 
-test("cerrar sesión retira juegos, insignias y lo guardado", async () => {
+test("signing out removes games, badges and what was saved", async () => {
   const ctx = makeCtx({
     storage: {
-      account: { xuid: "111", gamertag: "Antigua" },
+      account: { xuid: "111", gamertag: "Old" },
       sync: { known: ["xbox-title-1", "xbox-title-2"], badged: ["steam:halo"] },
     },
   });
@@ -429,7 +429,7 @@ test("cerrar sesión retira juegos, insignias y lo guardado", async () => {
   assert.equal(ctx.data.status.tone, "muted");
 });
 
-test("una sincronización en curso se comparte en vez de repetirse", async () => {
+test("a sync already under way is shared instead of repeated", async () => {
   const ctx = makeCtx({ titles: [title()] });
 
   const first = runSync(ctx);
@@ -447,4 +447,4 @@ for (const { name, fn } of tests) {
   await fn();
   console.log(`ok - ${name}`);
 }
-console.log(`\nok: ${tests.length} pruebas superadas`);
+console.log(`\nok: ${tests.length} tests passed`);

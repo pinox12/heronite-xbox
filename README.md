@@ -1,20 +1,20 @@
 # heronite-xbox
 
-Extensión de tienda **Microsoft / Xbox** para [Heronite](https://github.com/RafaelGoulartB/Heronite):
-cuenta Microsoft, biblioteca de Xbox/Game Pass y Minecraft, sin duplicar los
-juegos que ya vienen de Steam, Epic o GOG.
+**Microsoft / Xbox** store extension for [Heronite](https://github.com/RafaelGoulartB/Heronite):
+a Microsoft account, the Xbox/Game Pass library and Minecraft, without
+duplicating games that already come from Steam, Epic or GOG.
 
-- El paquete de la extensión está en [`xbox-store/`](xbox-store/).
-- Instrucciones, configuración de Entra y limitaciones:
+- The extension package is in [`xbox-store/`](xbox-store/).
+- Setup, Entra configuration and limitations:
   [`xbox-store/README.md`](xbox-store/README.md).
-- El plan de trabajo: [`PLAN.md`](PLAN.md).
-- La investigación de la Fase 0 (esquema real de `store.sync`, `auth.oauth` y
-  lanzamiento): [`docs/FASE-0-HALLAZGOS.md`](docs/FASE-0-HALLAZGOS.md).
+- The work plan: [`PLAN.md`](PLAN.md) (in Spanish, as originally written).
+- The Phase 0 research (the real `store.sync`, `auth.oauth` and launch
+  behavior): [`docs/FASE-0-HALLAZGOS.md`](docs/FASE-0-HALLAZGOS.md).
 
-En Heronite 2.1.0 el plan de instalación de una extensión se guarda pero todavía
-no se ejecuta: los juegos de Xbox añadidos son informativos y Minecraft: Java
-Edition se abre con su lanzador si configuras su ruta. Los detalles están en el
-README de la extensión.
+In Heronite 2.1.0 an extension's install plan is saved but not executed yet:
+the Xbox games added are informational, and Minecraft: Java Edition opens with
+its launcher if you configure its path. The details are in the extension
+README.
 
 ```sh
 heronite-rs ext check xbox-store
@@ -22,19 +22,18 @@ heronite-rs --ext-dev xbox-store
 heronite-rs ext pack xbox-store dist
 ```
 
-## Pruebas
+## Tests
 
-El banco de pruebas simula las llamadas del host (`ctx.call`) y las respuestas
-de Microsoft, Xbox y Minecraft: no necesita cuenta ni red. Requiere Node 18 o
-posterior y solo usa la biblioteca estándar.
+The test bench simulates the host calls (`ctx.call`) and the Microsoft, Xbox
+and Minecraft responses: it needs no account and no network. It requires
+Node 18 or later and only uses the standard library.
 
 ```sh
-node tests/test.mjs   # o: npm test
+node tests/test.mjs   # or: npm test
 ```
 
-Cubre la sincronización, la deduplicación con Steam/Epic/GOG, la insignia
-"Xbox", los juegos ocultos, los alias de Minecraft, el lanzador de Java
-Edition, el historial vacío, el cambio de cuenta, `openStore` y el cierre de
-sesión.
+It covers the sync, deduplication with Steam/Epic/GOG, the "Xbox" badge, hidden
+games, Minecraft aliases, the Java Edition launcher, an empty history, account
+changes, `openStore` and sign-out.
 
-Licencia GPL-3.0. No afiliada a Microsoft.
+GPL-3.0 license. Not affiliated with Microsoft.

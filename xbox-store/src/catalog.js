@@ -51,7 +51,7 @@ function storeHandoff(productId, windows) {
       ? `ms-windows-store://pdp/?productid=${encodeURIComponent(productId)}`
       : webStoreUrl(productId)
     : "https://www.xbox.com/games/store";
-  return { kind: "handoff", uri, label: "Abrir en Microsoft Store" };
+  return { kind: "handoff", uri, label: "Open in Microsoft Store" };
 }
 
 /** A title of the Xbox history as a store entry. */
@@ -121,7 +121,7 @@ export function minecraftJavaEntry({ profileName = "", windows = false, launcher
   entry.installPlan = {
     kind: "handoff",
     uri: "https://www.minecraft.net/en-us/download",
-    label: "Abrir la página de descarga",
+    label: "Open the download page",
   };
   return entry;
 }

@@ -27,18 +27,18 @@ async function fetch(ctx) {
   if (login.status === 403) {
     return {
       available: false,
-      reason: "Microsoft no ha autorizado la API de Minecraft para este Client ID.",
+      reason: "Microsoft has not authorized the Minecraft API for this Client ID.",
     };
   }
   if (login.status === 401) {
     invalidateXsts();
-    return { available: false, reason: "Xbox rechazó la sesión de Minecraft; inténtalo de nuevo." };
+    return { available: false, reason: "Xbox rejected the Minecraft session; try again." };
   }
   if (login.status === 429) {
-    return { available: false, reason: "La API de Minecraft está limitando las peticiones." };
+    return { available: false, reason: "The Minecraft API is rate limiting requests." };
   }
   if (login.status !== 200 || !login.data?.access_token) {
-    return { available: false, reason: `La API de Minecraft respondió ${login.status}.` };
+    return { available: false, reason: `The Minecraft API returned ${login.status}.` };
   }
 
   const headers = { Authorization: `Bearer ${String(login.data.access_token)}`, Accept: "application/json" };
@@ -50,7 +50,7 @@ async function fetch(ctx) {
   if (entitlements.status === 401 || entitlements.status === 403) {
     return {
       available: false,
-      reason: "Microsoft no ha autorizado la API de Minecraft para este Client ID.",
+      reason: "Microsoft has not authorized the Minecraft API for this Client ID.",
     };
   }
 

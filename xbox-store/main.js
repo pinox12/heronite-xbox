@@ -10,20 +10,20 @@ import { accountSurface } from "./src/ui.js";
 
 async function syncNow(ctx) {
   if (!(await hasSession(ctx))) {
-    await ctx.call("ui.notify", { message: "Inicia sesión con Microsoft en la página de la extensión." });
+    await ctx.call("ui.notify", { message: "Sign in with Microsoft on the extension page." });
     await ctx.call("ui.openSurface", { surface: "account" });
     return { ok: false, reason: "no-session" };
   }
   try {
     const result = await runSync(ctx, { trigger: "manual" });
-    const linked = result.matched > 0 ? ` · ${result.matched} ya en tu biblioteca` : "";
+    const linked = result.matched > 0 ? ` · ${result.matched} already in your library` : "";
     await ctx.call("ui.notify", {
-      message: `Microsoft / Xbox: ${result.entries} juegos sincronizados${linked}.`,
+      message: `Microsoft / Xbox: ${result.entries} games synced${linked}.`,
     });
     return { ok: true, entries: result.entries, matched: result.matched };
   } catch (e) {
     const message = userFacingError(e);
-    await ctx.call("log.warn", { message: `sincronización: ${message}` });
+    await ctx.call("log.warn", { message: `sync: ${message}` });
     await ctx.call("ui.notify", { message: `Microsoft / Xbox: ${message}`, tone: "warning" });
     return { ok: false, error: message };
   }
@@ -31,11 +31,11 @@ async function syncNow(ctx) {
 
 async function signOutNow(ctx) {
   if (!(await hasSession(ctx))) {
-    await ctx.call("ui.notify", { message: "No hay ninguna sesión de Microsoft abierta." });
+    await ctx.call("ui.notify", { message: "There is no Microsoft session open." });
     return { ok: true, already: true };
   }
   await signOut(ctx);
-  await ctx.call("ui.notify", { message: "Sesión de Microsoft cerrada y juegos de Xbox retirados." });
+  await ctx.call("ui.notify", { message: "Microsoft session closed and Xbox games removed." });
   return { ok: true };
 }
 
@@ -46,7 +46,7 @@ async function openStoreNow(ctx, gameKey) {
   const page = key && sync?.pages && typeof sync.pages === "object" ? sync.pages[key] : "";
   if (!page) {
     await ctx.call("ui.notify", {
-      message: "Este juego no tiene una ficha de Microsoft Store guardada. Sincroniza la biblioteca.",
+      message: "This game has no saved Microsoft Store page. Sync your library.",
     });
     return { ok: false, reason: "no-page" };
   }
@@ -55,8 +55,8 @@ async function openStoreNow(ctx, gameKey) {
     return { ok: true };
   } catch (e) {
     const message = userFacingError(e);
-    await ctx.call("log.warn", { message: `abriendo la ficha de la Store: ${message}` });
-    await ctx.call("ui.notify", { message: `No se pudo abrir la ficha: ${message}`, tone: "warning" });
+    await ctx.call("log.warn", { message: `opening the Store page: ${message}` });
+    await ctx.call("ui.notify", { message: `Could not open the page: ${message}`, tone: "warning" });
     return { ok: false, error: message };
   }
 }
@@ -74,7 +74,7 @@ export async function onCommand(payload, ctx) {
     case "openStore":
       return await openStoreNow(ctx, payload?.gameKey);
     default:
-      return { ok: false, reason: `comando desconocido: ${command}` };
+      return { ok: false, reason: `unknown command: ${command}` };
   }
 }
 
@@ -91,14 +91,14 @@ export async function onEvent({ name }, ctx) {
 }
 
 export async function backgroundTick(_, ctx) {
-  if (!(await hasSession(ctx))) return { ok: true, skipped: "sin sesión" };
+  if (!(await hasSession(ctx))) return { ok: true, skipped: "no session" };
   try {
     const result = await runSync(ctx, { trigger: "auto" });
     return { ok: true, entries: result.entries, matched: result.matched };
   } catch (e) {
     const message = userFacingError(e);
-    await ctx.call("log.warn", { message: `sincronización en segundo plano: ${message}` });
-    await publishLastSync(ctx, { tone: "warning", text: `No se pudo sincronizar: ${message}` });
+    await ctx.call("log.warn", { message: `background sync: ${message}` });
+    await publishLastSync(ctx, { tone: "warning", text: `Could not sync: ${message}` });
     return { ok: false, error: message };
   }
 }

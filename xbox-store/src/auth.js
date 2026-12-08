@@ -79,26 +79,26 @@ export async function clearSession(ctx) {
 function describeOAuth(r) {
   const data = r?.data ?? {};
   const detail = data.error_description || data.error || r?.body || "";
-  return clip(detail, 300) || `Microsoft respondió ${r?.status ?? 0}.`;
+  return clip(detail, 300) || `Microsoft responded ${r?.status ?? 0}.`;
 }
 
 function xstsMessage(r) {
   const code = Number(r?.data?.XErr ?? r?.data?.xerr ?? 0);
   const known = {
-    2148916227: "Xbox suspendió esta cuenta por infringir sus normas.",
-    2148916229: "La cuenta está restringida y un tutor debe dar permiso.",
-    2148916233: "La cuenta no tiene perfil de Xbox. Créalo en xbox.com y vuelve a intentarlo.",
-    2148916234: "La cuenta no ha aceptado los términos de servicio de Xbox.",
-    2148916235: "Xbox no está disponible en la región de esta cuenta.",
-    2148916236: "La cuenta necesita una verificación de edad.",
-    2148916237: "La cuenta necesita una verificación de edad.",
-    2148916238: "La cuenta es de un menor y necesita la aprobación de un tutor.",
+    2148916227: "Xbox suspended this account for breaking its rules.",
+    2148916229: "The account is restricted and a guardian must give permission.",
+    2148916233: "The account has no Xbox profile. Create one at xbox.com and try again.",
+    2148916234: "The account has not accepted the Xbox terms of service.",
+    2148916235: "Xbox is not available in this account's region.",
+    2148916236: "The account needs age verification.",
+    2148916237: "The account needs age verification.",
+    2148916238: "The account belongs to a minor and needs a guardian's approval.",
   };
   if (code && known[code]) return `${known[code]} (Xbox ${code})`;
-  if (code) return `Xbox rechazó la cuenta (Xbox ${code}).`;
-  if (r?.status === 401) return "Xbox rechazó la cuenta (401). Puede que no tenga perfil de Xbox.";
-  if (r?.status === 429) return "Xbox está limitando las peticiones; espera un momento.";
-  return `Xbox no pudo autorizar la cuenta (${r?.status ?? 0}).`;
+  if (code) return `Xbox rejected the account (Xbox ${code}).`;
+  if (r?.status === 401) return "Xbox rejected the account (401). It may not have an Xbox profile.";
+  if (r?.status === 429) return "Xbox is rate limiting requests; wait a moment.";
+  return `Xbox could not authorize the account (${r?.status ?? 0}).`;
 }
 
 async function acceptTokens(ctx, data, { fresh = false } = {}) {
@@ -106,7 +106,7 @@ async function acceptTokens(ctx, data, { fresh = false } = {}) {
     try {
       await ctx.call("secrets.set", { key: REFRESH_SECRET, value: String(data.refresh_token) });
     } catch (e) {
-      throw new AuthError(`No se pudo guardar la sesión en el keyring: ${errText(e)}`, "keyring");
+      throw new AuthError(`Could not save the session to the keyring: ${errText(e)}`, "keyring");
     }
   }
   const expiresIn = Math.max(60, Number(data?.expires_in) || 3600);
@@ -125,10 +125,10 @@ export async function microsoftToken(ctx) {
   if (microsoft && microsoft.expiresAt > Date.now()) return microsoft.value;
 
   const clientId = await clientIdOf(ctx);
-  if (!clientId) throw new AuthError("Falta el Client ID de Entra en los ajustes de la extensión.", "no_client_id");
+  if (!clientId) throw new AuthError("The Entra Client ID is missing from the extension settings.", "no_client_id");
 
   const refreshToken = await ctx.call("secrets.get", { key: REFRESH_SECRET });
-  if (!refreshToken) throw new AuthError("Inicia sesión con tu cuenta Microsoft.", "login_required");
+  if (!refreshToken) throw new AuthError("Sign in with your Microsoft account.", "login_required");
 
   const r = await postForm(ctx, `${AUTHORITY}/token`, {
     grant_type: "refresh_token",
@@ -140,12 +140,12 @@ export async function microsoftToken(ctx) {
   if (r.status !== 200 || !r.data?.access_token) {
     if (r.data?.error === "invalid_grant") {
       await clearSession(ctx);
-      throw new AuthError("La sesión caducó o se revocó. Vuelve a iniciar sesión.", "expired");
+      throw new AuthError("The session expired or was revoked. Sign in again.", "expired");
     }
     if (r.data?.error === "invalid_client") {
-      throw new AuthError("Microsoft no reconoce el Client ID. Revísalo en los ajustes.", "invalid_client");
+      throw new AuthError("Microsoft does not recognize the Client ID. Check it in the settings.", "invalid_client");
     }
-    throw new AuthError(`No se pudo renovar la sesión: ${describeOAuth(r)}`, "refresh");
+    throw new AuthError(`Could not renew the session: ${describeOAuth(r)}`, "refresh");
   }
 
   await acceptTokens(ctx, r.data);
@@ -179,13 +179,13 @@ async function xboxUserToken(ctx, accessToken) {
     if (user.status === 401) {
       // The Microsoft token is not accepted: start over with a fresh one.
       microsoft = null;
-      throw new AuthError("Xbox no aceptó el token de Microsoft. Vuelve a sincronizar.", "user_auth");
+      throw new AuthError("Xbox rejected the Microsoft token. Sync again.", "user_auth");
     }
     throw new AuthError(xstsMessage(user), "user_auth");
   }
 
   const uhs = user.data.DisplayClaims?.xui?.[0]?.uhs;
-  if (!uhs) throw new AuthError("Xbox no devolvió el identificador de usuario.", "user_auth");
+  if (!uhs) throw new AuthError("Xbox did not return the user identifier.", "user_auth");
 
   userToken = {
     token: String(user.data.Token),
@@ -232,11 +232,11 @@ export async function xstsToken(ctx, relyingParty = "http://xboxlive.com") {
 /** Starts a device code sign-in: the code the user types at Microsoft. */
 export async function startDeviceCode(ctx) {
   const clientId = await clientIdOf(ctx);
-  if (!clientId) throw new AuthError("Falta el Client ID de Entra en los ajustes de la extensión.", "no_client_id");
+  if (!clientId) throw new AuthError("The Entra Client ID is missing from the extension settings.", "no_client_id");
 
   const r = await postForm(ctx, `${AUTHORITY}/devicecode`, { client_id: clientId, scope: SCOPE });
   if (r.status !== 200 || !r.data?.device_code) {
-    throw new AuthError(`Microsoft no dio un código: ${describeOAuth(r)}`, "device_code");
+    throw new AuthError(`Microsoft did not return a code: ${describeOAuth(r)}`, "device_code");
   }
 
   const data = r.data;
@@ -253,7 +253,7 @@ export async function startDeviceCode(ctx) {
 /** One poll of a device code flow. */
 export async function pollDeviceCode(ctx, flow) {
   const clientId = await clientIdOf(ctx);
-  if (!clientId) throw new AuthError("Falta el Client ID de Entra en los ajustes de la extensión.", "no_client_id");
+  if (!clientId) throw new AuthError("The Entra Client ID is missing from the extension settings.", "no_client_id");
 
   const r = await postForm(ctx, `${AUTHORITY}/token`, {
     grant_type: "urn:ietf:params:oauth:grant-type:device_code",
@@ -272,10 +272,10 @@ export async function pollDeviceCode(ctx, flow) {
     case "slow_down":
       return { state: "pending", intervalMs: (Number(r.data?.interval) || 5) * 1000 + 2000 };
     case "authorization_declined":
-      return { state: "declined", message: "Has rechazado el inicio de sesión en Microsoft." };
+      return { state: "declined", message: "You declined the Microsoft sign-in." };
     case "expired_token":
     case "code_expired":
-      return { state: "expired", message: "El código caducó. Pide uno nuevo." };
+      return { state: "expired", message: "The code expired. Request a new one." };
     default:
       return { state: "error", message: describeOAuth(r) };
   }

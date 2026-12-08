@@ -1,179 +1,181 @@
-# Microsoft / Xbox para Heronite
+# Microsoft / Xbox for Heronite
 
-Extensión de tienda para [Heronite](https://github.com/RafaelGoulartB/Heronite):
-inicia sesión con una cuenta Microsoft, lee la biblioteca de Xbox (historial de
-títulos y Game Pass) y los entitlements de Minecraft, y la añade a la
-biblioteca de Heronite con `store.sync`.
+A store extension for [Heronite](https://github.com/RafaelGoulartB/Heronite):
+sign in with a Microsoft account, read the Xbox library (title history and
+Game Pass) and the Minecraft entitlements, and add it to the Heronite library
+with `store.sync`.
 
-No está afiliada a Microsoft. Usa endpoints de Xbox Live y Minecraft que no
-son una API pública oficial y pueden cambiar sin aviso.
+Not affiliated with Microsoft. It uses Xbox Live and Minecraft endpoints that
+are not an official public API and may change without notice.
 
-## Qué hace
+## What it does
 
-- Inicio de sesión con **device code** de Microsoft Entra: se abre la página de
-  Microsoft, escribes un código y la contraseña nunca pasa por Heronite.
-- Sincroniza el **historial de títulos de Xbox** (lo jugado y lo de Game Pass)
-  con portada y el enlace a su ficha de la Microsoft Store.
-- Añade **Minecraft: Java Edition** (que se abre con el lanzador oficial si
-  configuras su ruta) y, si la cuenta los posee, **Bedrock**, **Dungeons**,
-  **Dungeons II** y **Legends** como entradas informativas (con su ficha de la
-  Store), además de los datos de Minecraft/Game Pass.
-- **No duplica** juegos que ya están en la biblioteca desde Steam, Epic o GOG:
-  en su lugar marca su tarjeta con la insignia **Xbox** y añade **Abrir ficha en
-  Microsoft Store** a su menú.
-- Sincroniza en segundo plano cada 6 horas; borrar juegos o cerrar sesión
-  limpia también lo que añadió la extensión.
-- **Minecraft: Java Edition** se abre con el lanzador oficial si indicas su
-  ruta en los ajustes (Heronite 2.1.0 solo abre URL `http(s)` como juego de
-  navegador, no `minecraft://`); sin ruta, se lista como entrada informativa.
-  El resto de juegos de Xbox se listan como no instalados, con un plan de
-  instalación que apunta a su ficha de la Store; en **Windows**, Heronite ya
-  muestra además los juegos de Xbox instalados con su integración nativa.
+- **Microsoft Entra device code** sign-in: the Microsoft page opens, you enter
+  a code, and the password never goes through Heronite.
+- Syncs the **Xbox title history** (what has been played and what is on Game
+  Pass) with cover art and a link to its Microsoft Store page.
+- Adds **Minecraft: Java Edition** (which opens with the official launcher if
+  you set its path) and, when the account owns them, **Bedrock**, **Dungeons**,
+  **Dungeons II** and **Legends** as informational entries (with their Store
+  page), plus the Minecraft/Game Pass data.
+- **Does not duplicate** games already in the library from Steam, Epic or GOG:
+  instead it marks their card with the **Xbox** badge and adds **Open Microsoft
+  Store page** to its menu.
+- Syncs in the background every 6 hours; removing games or signing out also
+  cleans up what the extension added.
+- **Minecraft: Java Edition** opens with the official launcher if you set its
+  path in the settings (Heronite 2.1.0 only opens `http(s)` URLs as browser
+  games, not `minecraft://`); without a path, it is listed as an informational
+  entry. The rest of the Xbox games are listed as not installed, with an
+  install plan that points to their Store page; on **Windows**, Heronite also
+  shows installed Xbox games through its native integration.
 
-## Instalación
+Heronite does not localize extension text: this extension ships English
+strings.
 
-El paquete está en la carpeta `xbox-store/` del repositorio. Con el CLI de
-Heronite, desde la raíz del repositorio:
+## Installation
+
+The package lives in the repository's `xbox-store/` folder. With the Heronite
+CLI, from the repository root:
 
 ```sh
-heronite-rs ext check xbox-store          # comprueba el manifiesto y los permisos
-heronite-rs --ext-dev xbox-store          # prueba con recarga al guardar (cierra Heronite antes)
+heronite-rs ext check xbox-store          # checks the manifest and permissions
+heronite-rs --ext-dev xbox-store          # reload on save (close Heronite first)
 ```
 
-Para generar el paquete:
+To build the package:
 
 ```sh
 heronite-rs ext pack xbox-store dist
 ```
 
-y en Heronite: ☰ → Add-ons → Extensions → Install from file…
+and in Heronite: ☰ → Add-ons → Extensions → Install from file…
 
-## Configuración: el Client ID de Entra
+## Configuration: the Entra Client ID
 
-La extensión no puede registrar una aplicación de Microsoft por ti. Cada
-usuario (o el publicador del paquete) necesita su propio **Application
-(client) ID**:
+The extension cannot register a Microsoft application for you. Each user (or
+the package publisher) needs their own **Application (client) ID**:
 
-1. Entra en <https://entra.microsoft.com> → **App registrations** → **New
+1. Go to <https://entra.microsoft.com> → **App registrations** → **New
    registration**.
-2. Nombre: por ejemplo `Heronite Xbox`.
+2. Name: for example `Heronite Xbox`.
 3. **Supported account types**: *Personal Microsoft accounts only*.
-4. **Redirect URI**: no hace falta para device code. Si el portal obliga,
-   elige *Public client/native* y `https://login.microsoftonline.com/common/oauth2/nativeclient`.
-5. En **Authentication** → **Advanced settings**, activa **Allow public client
+4. **Redirect URI**: not needed for the device code flow. If the portal
+   requires one, choose *Public client/native* and
+   `https://login.microsoftonline.com/common/oauth2/nativeclient`.
+5. In **Authentication** → **Advanced settings**, set **Allow public client
    flows** = *Yes*.
-6. En **API permissions**, si está disponible, añade el permiso delegado
-   **Xbox Live → XboxLive.signin**. Si el portal no lo ofrece, no pasa nada:
-   el scope se pide en el consentimiento.
-7. Copia el **Application (client) ID** y pégalo en Heronite → Ajustes →
-   Extensiones → Microsoft / Xbox → **Client ID de Entra**.
+6. In **API permissions**, if available, add the delegated permission
+   **Xbox Live → XboxLive.signin**. If the portal does not offer it, that is
+   fine: the scope is requested during consent.
+7. Copy the **Application (client) ID** and paste it in Heronite → Settings →
+   Extensions → Microsoft / Xbox → **Entra Client ID**.
 
-### Minecraft (opcional)
+### Minecraft (optional)
 
-La API de `api.minecraftservices.com` responde **403** a las aplicaciones
-nuevas hasta que Microsoft aprueba el acceso a la API de Minecraft. El resto de
-la biblioteca de Xbox funciona igual; la extensión te lo dice en la página de
-la cuenta. Para pedir el acceso, usa el formulario de solicitud de acceso a la
-API de Minecraft de Microsoft/Mojang.
+`api.minecraftservices.com` returns **403** to new applications until
+Microsoft approves access to the Minecraft API. The rest of the Xbox library
+works the same; the extension says so on the account page. To request access,
+use Microsoft/Mojang's Minecraft API access request form.
 
-## Uso
+## Usage
 
-1. Abre **Microsoft / Xbox** en la barra lateral (o el comando *Cuenta de
-   Microsoft / Xbox*).
-2. Pulsa **Iniciar sesión con Microsoft**, escribe el código en la página de
-   Microsoft y espera: al terminar se sincroniza la biblioteca por primera vez.
-3. **Sincronizar ahora** repite la sincronización; el comando del mismo nombre
-   está en la paleta de comandos.
-4. **Cerrar sesión** borra los tokens del keyring y retira los juegos que añadió
-   la extensión.
+1. Open **Microsoft / Xbox** in the sidebar (or the *Microsoft / Xbox account*
+   command).
+2. Press **Sign in with Microsoft**, enter the code on the Microsoft page and
+   wait: the library is synced for the first time when it finishes.
+3. **Sync now** runs the sync again; the command with the same name is in the
+   command palette.
+4. **Sign out** deletes the tokens from the keyring and removes the games the
+   extension added.
 
-Ajustes útiles:
+Useful settings:
 
-- **Lanzador de Minecraft (ruta)**: ruta absoluta del ejecutable o script que
-  abre el lanzador oficial, por ejemplo `/usr/bin/minecraft-launcher` en Linux
-  o `C:\Program Files (x86)\Minecraft Launcher\MinecraftLauncher.exe` en
-  Windows. Si usas Flatpak, apunta a un script que ejecute
-  `flatpak run com.mojang.Minecraft`. Sin ruta, Java Edition solo se lista.
-- **No duplicar juegos que ya están en la biblioteca**: si lo apagas, cada
-  título de Xbox crea su propia tarjeta aunque ya exista en Steam.
-- **Este equipo es Windows**: guarda el plan de instalación como enlace a la
-  app de Microsoft Store (`ms-windows-store://`) en vez de la ficha web. En
-  Linux déjalo apagado.
-- **Incluir aplicaciones y juegos solo de consola**: por defecto solo se añaden
-  juegos con versión de PC; actívalo para ver también apps y títulos de consola.
+- **Minecraft launcher (path)**: absolute path of the executable or script
+  that opens the official launcher, for example
+  `/usr/bin/minecraft-launcher` on Linux or
+  `C:\Program Files (x86)\Minecraft Launcher\MinecraftLauncher.exe` on
+  Windows. If you use Flatpak, point it to a script that runs
+  `flatpak run com.mojang.Minecraft`. Without a path, Java Edition is only
+  listed.
+- **Don't duplicate games already in the library**: if you turn it off, every
+  Xbox title creates its own card even if it already exists on Steam.
+- **This computer runs Windows**: saves the install plan as a Microsoft Store
+  app link (`ms-windows-store://`) instead of the web page. Leave it off on
+  Linux.
+- **Include apps and console-only games**: by default only games with a PC
+  version are added; turn it on to also see apps and console titles.
 
-## Qué se guarda y qué no
+## What is saved and what is not
 
-- El **refresh token** de Microsoft vive en el keyring del sistema
-  (`secrets.*`). Los tokens de Xbox (usuario y XSTS) son de corta duración y
-  solo están en memoria. Nada de eso se escribe en `storage`, en un log ni en la
-  interfaz.
-- En `storage` solo hay el resumen de la cuenta (gamertag, XUID, estado de
-  Minecraft), el de la última sincronización y, para los juegos que ya están en
-  otra tienda, el enlace a su ficha de Xbox que abre el menú de la tarjeta.
-- La insignia Xbox de un juego es un `true` por juego en los datos publicados
-  (`[[data]]`). El host lo conserva entre reinicios y, si usas Heronite Sync,
-  viaja con tu biblioteca; al cerrar sesión se borra.
-- No hay telemetría. Las peticiones van solo a
-  `login.microsoftonline.com`, `*.xboxlive.com` y `api.minecraftservices.com`.
+- The Microsoft **refresh token** lives in the system keyring (`secrets.*`).
+  The Xbox tokens (user and XSTS) are short-lived and only in memory. None of
+  that is written to `storage`, a log or the interface.
+- `storage` only holds the account summary (gamertag, XUID, Minecraft state),
+  the last sync summary and, for games that are already in another store, the
+  link to their Xbox page that the card menu opens.
+- A game's Xbox badge is a `true` per game in the published data (`[[data]]`).
+  The host keeps it across restarts and, if you use Heronite Sync, it travels
+  with your library; it is cleared on sign-out.
+- There is no telemetry. Requests only go to `login.microsoftonline.com`,
+  `*.xboxlive.com` and `api.minecraftservices.com`.
 
-## Límites conocidos
+## Known limits
 
-- **Heronite 2.1.0 no ejecuta el plan de instalación de las extensiones**: el
-  plan `handoff` se guarda en la ficha del juego, pero el botón Install de una
-  entrada nueva responde que no hay acción de instalación. Hasta que el host lo
-  ejecute, los juegos de Xbox añadidos son informativos; Minecraft: Java Edition
-  sí se abre con su lanzador si configuras su ruta. En los juegos que ya existen
-  en otra tienda, usa **Abrir ficha en Microsoft Store** en el menú de la
-  tarjeta.
-- **Un juego de navegador solo admite `http(s)`**: `minecraft://` no es una
-  dirección que Heronite abra como juego; de ahí la ruta al ejecutable del
-  lanzador.
-- **Xbox no publica "todo lo comprado"**: el historial de títulos es lo que la
-  cuenta ha jugado (más Game Pass). Un juego comprado y nunca iniciado puede no
-  aparecer.
-- **Linux no tiene app de Xbox**: fuera de Minecraft Java (con el lanzador
-  configurado), los juegos de Xbox solo se pueden listar y enlazar. Los que
-  también estén en Steam se juegan desde su entrada de Steam (Proton).
-- **Dungeons II necesita Microsoft Gaming Services**: en Linux no arranca con
-  Proton; la extensión solo lo lista como entrada informativa con su ficha.
-- La detección de instalaciones locales no está incluida: requeriría permisos
-  de carpeta y no aporta nada en Linux.
-- Los endpoints de Xbox/Minecraft son los que usan clientes comunitarios; no
-  hay soporte oficial para terceros.
+- **Heronite 2.1.0 does not run an extension's install plan**: the `handoff`
+  plan is saved on the game, but the Install button of a new entry answers that
+  there is no install action. Until the host runs it, the Xbox games added are
+  informational; Minecraft: Java Edition does open with its launcher if you set
+  its path. For games that already exist in another store, use **Open Microsoft
+  Store page** in the card menu.
+- **A browser game only accepts `http(s)`**: `minecraft://` is not an address
+  Heronite opens as a game; hence the path to the launcher executable.
+- **Xbox does not publish "everything bought"**: the title history is what the
+  account has played (plus Game Pass). A game bought and never started may not
+  appear.
+- **Linux has no Xbox app**: outside Minecraft Java (with the launcher
+  configured), Xbox games can only be listed and linked. Those also on Steam
+  are played from their Steam entry (Proton).
+- **Dungeons II needs Microsoft Gaming Services**: it does not start with
+  Proton on Linux; the extension only lists it as an informational entry with
+  its Store page.
+- Local installation detection is not included: it would need folder
+  permissions and adds nothing on Linux.
+- The Xbox/Minecraft endpoints are the ones community clients use; there is no
+  official support for third parties.
 
-## Desarrollo
+## Development
 
 ```sh
 heronite-rs ext check .
-heronite-rs --ext-dev .        # con HERONITE_DISABLE_EXTENSIONS=0
+heronite-rs --ext-dev .        # with HERONITE_DISABLE_EXTENSIONS=0
 ```
 
-Estructura:
+Structure:
 
 ```text
-extension.toml      manifiesto, permisos y ajustes
-main.js             handlers de Heronite
-src/auth.js         device code, refresh y cadena Xbox Live -> XSTS
-src/xbox.js         perfil y titlehub paginado
-src/minecraft.js    login_with_xbox, entitlements y perfil
-src/catalog.js      títulos -> entradas de store.sync
-src/sync.js         orquestación, dedupe y borrado
-src/ui.js           página de cuenta y estado
-src/state.js        storage y líneas de estado
-src/http.js         peticiones JSON/form
-src/settings.js     ajustes
-src/util.js         texto, fechas y títulos normalizados
+extension.toml      manifest, permissions and settings
+main.js             Heronite handlers
+src/auth.js         device code, refresh and Xbox Live -> XSTS chain
+src/xbox.js         profile and paginated titlehub
+src/minecraft.js    login_with_xbox, entitlements and profile
+src/catalog.js      titles -> store.sync entries
+src/sync.js         orchestration, dedupe and removal
+src/ui.js           account page and status
+src/state.js        storage and status lines
+src/http.js         JSON/form requests
+src/settings.js     settings
+src/util.js         text, dates and normalized titles
 ```
 
-La investigación de la Fase 0 está en `../docs/FASE-0-HALLAZGOS.md`, fuera del
-paquete (Heronite no acepta archivos que no sean del manifiesto, módulos,
-assets, README, LICENSE o icono).
+The Phase 0 research is in `../docs/FASE-0-HALLAZGOS.md`, outside the package
+(Heronite does not accept files other than the manifest, modules, assets,
+README, LICENSE or icon).
 
-## Licencia
+## License
 
-GPL-3.0. Ver [LICENSE](LICENSE).
+GPL-3.0. See [LICENSE](LICENSE).
 
-Microsoft, Xbox, Minecraft y las marcas relacionadas son propiedad de
-Microsoft Corporation. Esta extensión no está afiliada ni respaldada por
+Microsoft, Xbox, Minecraft and related trademarks are the property of
+Microsoft Corporation. This extension is not affiliated with or endorsed by
 Microsoft.

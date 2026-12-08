@@ -45,8 +45,8 @@ async function readState(ctx) {
 }
 
 function minecraftText(mc) {
-  if (!mc) return "No comprobado";
-  if (mc.available === false) return "No disponible";
+  if (!mc) return "Not checked";
+  if (mc.available === false) return "Not available";
   const owned = [];
   if (mc.java) owned.push(mc.profileName ? `Java (${mc.profileName})` : "Java");
   if (mc.bedrock) owned.push("Bedrock");
@@ -54,40 +54,40 @@ function minecraftText(mc) {
   if (mc.dungeons2) owned.push("Dungeons II");
   if (mc.legends) owned.push("Legends");
   if (owned.length > 0) return owned.join(" · ");
-  if (mc.gamePass) return "Solo a través de Game Pass";
-  return "Sin licencia propia";
+  if (mc.gamePass) return "Game Pass only";
+  return "No owned license";
 }
 
 function syncText(sync) {
-  if (!sync?.at) return "Todavía no se ha sincronizado la biblioteca.";
+  if (!sync?.at) return "The library has not been synced yet.";
   const parts = [];
-  parts.push(`Última sincronización: ${formatDateTime(sync.at)} (${ago(sync.at)}).`);
-  parts.push(`${Number(sync.total) || 0} juegos de Xbox en la biblioteca.`);
+  parts.push(`Last sync: ${formatDateTime(sync.at)} (${ago(sync.at)}).`);
+  parts.push(`${Number(sync.total) || 0} Xbox games in the library.`);
   if (Number(sync.matched) > 0) {
-    parts.push(`${sync.matched} ya estaban en tu biblioteca y no se duplican.`);
+    parts.push(`${sync.matched} were already in your library and are not duplicated.`);
   }
   if (Number(sync.added) > 0 || Number(sync.updated) > 0) {
-    parts.push(`En la última pasada: ${Number(sync.added) || 0} nuevos, ${Number(sync.updated) || 0} actualizados.`);
+    parts.push(`Last run: ${Number(sync.added) || 0} new, ${Number(sync.updated) || 0} updated.`);
   }
-  if (Number(sync.removed) > 0) parts.push(`${sync.removed} retirados.`);
+  if (Number(sync.removed) > 0) parts.push(`${sync.removed} removed.`);
   return parts.join(" ");
 }
 
 function flowCard(flow) {
   const children = [
     { type: "text", text: flow.userCode || "—", bold: true, size: "lg" },
-    { type: "text", text: "Abre la página de Microsoft y escribe este código.", size: "sm", tone: "muted" },
+    { type: "text", text: "Open the Microsoft page and enter this code.", size: "sm", tone: "muted" },
   ];
   if (flow.verificationUri) {
-    children.push(link("Abrir la página de Microsoft", flow.verificationUri));
+    children.push(link("Open the Microsoft page", flow.verificationUri));
   }
   children.push({
     type: "text",
-    text: `El código caduca el ${formatDateTime(flow.expiresAt)}.`,
+    text: `The code expires on ${formatDateTime(flow.expiresAt)}.`,
     size: "sm",
     tone: "muted",
   });
-  return { type: "card", title: "Código de inicio de sesión", children };
+  return { type: "card", title: "Sign-in code", children };
 }
 
 function body(s) {
@@ -97,23 +97,23 @@ function body(s) {
     out.push({
       type: "banner",
       tone: "warning",
-      title: "Falta el Client ID de Entra",
+      title: "Entra Client ID missing",
       text:
-        "Crea una aplicación en Microsoft Entra (cuentas personales, public client) y pega su Application (client) ID en los ajustes de esta extensión. Los pasos están en el README.",
+        "Create an application in Microsoft Entra (personal accounts, public client) and paste its Application (client) ID in this extension's settings. The steps are in the README.",
     });
   }
   if (s.notice) out.push({ type: "banner", tone: "success", text: s.notice });
-  if (s.error) out.push({ type: "banner", tone: "danger", title: "No se pudo completar", text: s.error });
+  if (s.error) out.push({ type: "banner", tone: "danger", title: "Could not complete", text: s.error });
 
   if (!s.connected) {
     out.push({
       type: "section",
-      title: "Cuenta Microsoft",
+      title: "Microsoft account",
       children: [
         {
           type: "text",
           text:
-            "Inicia sesión con la cuenta con la que juegas en Xbox. Se abre la página de Microsoft y se pide un código; la contraseña nunca pasa por Heronite.",
+            "Sign in with the account you play Xbox with. The Microsoft page opens and asks for a code; the password never goes through Heronite.",
         },
       ],
     });
@@ -121,22 +121,22 @@ function body(s) {
 
     const actions = [];
     if (s.flow) {
-      actions.push(button("cancelFlow", "Cancelar", "secondary", "x"));
+      actions.push(button("cancelFlow", "Cancel", "secondary", "x"));
     } else {
-      actions.push(button("signin", "Iniciar sesión con Microsoft", "primary", "log-in", !s.settings?.clientId));
+      actions.push(button("signin", "Sign in with Microsoft", "primary", "log-in", !s.settings?.clientId));
     }
     out.push({ type: "row", gap: "tight", wrap: true, children: actions });
 
     out.push({
       type: "section",
-      title: "Qué se sincroniza",
+      title: "What gets synced",
       children: [
         {
           type: "text",
           size: "sm",
           tone: "muted",
           text:
-            "El historial de títulos de Xbox (lo que la cuenta ha jugado y lo que tiene Game Pass) y los entitlements de Minecraft. Xbox no ofrece una lista pública de todo lo comprado, así que la biblioteca puede quedarse corta con juegos nunca iniciados.",
+            "The Xbox title history (what the account has played and what it has through Game Pass) and the Minecraft entitlements. Xbox does not offer a public list of everything bought, so the library may be short on games that were never started.",
         },
       ],
     });
@@ -151,12 +151,12 @@ function body(s) {
   ];
   const accountChildren = [{ type: "kv", items: kv }];
   if (account.at) {
-    accountChildren.push({ type: "text", size: "sm", tone: "muted", text: `Cuenta comprobada ${ago(account.at)}.` });
+    accountChildren.push({ type: "text", size: "sm", tone: "muted", text: `Account checked ${ago(account.at)}.` });
   }
   if (account.minecraft?.available === false && account.minecraft?.reason) {
     accountChildren.push({ type: "banner", tone: "warning", text: account.minecraft.reason });
   }
-  out.push({ type: "section", title: "Cuenta", children: accountChildren });
+  out.push({ type: "section", title: "Account", children: accountChildren });
 
   const libraryChildren = [
     { type: "text", text: syncText(s.sync) },
@@ -165,34 +165,34 @@ function body(s) {
       size: "sm",
       tone: "muted",
       text:
-        "Los juegos que ya tienes en Steam, Epic o GOG no se duplican: su tarjeta recibe la insignia Xbox y el menú Abrir ficha en Microsoft Store. Los que ya muestra la biblioteca nativa de Xbox tampoco se duplican. En Heronite 2.1.0 las entradas nuevas son informativas: el plan de instalación se guarda, pero Install todavía no lo ejecuta. Minecraft: Java Edition se abre con el lanzador oficial si indicas su ruta en los ajustes.",
+        "Games you already have on Steam, Epic or GOG are not duplicated: their card gets the Xbox badge and the Open Microsoft Store page menu. Games already shown by the native Xbox library are not duplicated either. In Heronite 2.1.0 the new entries are informational: the install plan is saved, but Install does not run it yet. Minecraft: Java Edition opens with the official launcher if you set its path in the settings.",
     },
   ];
   if (account.minecraft?.java && !s.settings?.minecraftLauncher) {
     libraryChildren.push({
       type: "banner",
       tone: "info",
-      title: "Lanzador de Minecraft",
+      title: "Minecraft launcher",
       text:
-        "Java Edition está en tu cuenta, pero para abrirlo desde Heronite indica la ruta del lanzador oficial en los ajustes de la extensión.",
+        "Java Edition is on your account, but to open it from Heronite set the path of the official launcher in the extension settings.",
     });
   }
-  out.push({ type: "section", title: "Biblioteca", children: libraryChildren });
+  out.push({ type: "section", title: "Library", children: libraryChildren });
 
   out.push({
     type: "row",
     gap: "tight",
     wrap: true,
     children: [
-      button("sync", "Sincronizar ahora", "primary", "refresh"),
-      button("refresh", "Actualizar cuenta", "secondary", "user"),
+      button("sync", "Sync now", "primary", "refresh"),
+      button("refresh", "Refresh account", "secondary", "user"),
       button(
         "signout",
-        "Cerrar sesión",
+        "Sign out",
         "danger",
         "log-out",
         false,
-        "Se borrarán de la biblioteca los juegos añadidos por Xbox y los tokens guardados.",
+        "The games added by Xbox and the saved tokens will be removed from the library.",
       ),
     ],
   });
@@ -238,7 +238,7 @@ async function refreshAccount(ctx) {
   await saveAccount(ctx, account);
   await publishStatus(ctx, {
     tone: "success",
-    text: account.gamertag ? `Conectado como ${account.gamertag}.` : "Cuenta de Xbox conectada.",
+    text: account.gamertag ? `Signed in as ${account.gamertag}.` : "Xbox account connected.",
   });
   return account;
 }
@@ -252,7 +252,7 @@ async function startFlow(ctx, s) {
       await ctx.call("auth.openBrowser", { url });
     } catch (e) {
       // The code and the link are on the page: the browser is a shortcut.
-      await ctx.call("log.debug", { message: `abrir el navegador: ${errText(e)}` });
+      await ctx.call("log.debug", { message: `opening the browser: ${errText(e)}` });
     }
     const next = { ...s, flow: { ...flow, errors: 0 }, error: null, notice: null };
     return {
@@ -267,10 +267,10 @@ async function startFlow(ctx, s) {
 async function pollFlow(ctx, s) {
   const flow = s.flow;
   if (!flow) {
-    return frame({ ...s, error: "El inicio de sesión ya no está activo. Pulsa Iniciar sesión." });
+    return frame({ ...s, error: "The sign-in is no longer active. Press Sign in." });
   }
   if (Date.now() > flow.expiresAt) {
-    return frame({ ...s, flow: null, error: "El código caducó. Pide uno nuevo." });
+    return frame({ ...s, flow: null, error: "The code expired. Request a new one." });
   }
 
   let answer;
@@ -279,7 +279,7 @@ async function pollFlow(ctx, s) {
   } catch (e) {
     const errors = (Number(flow.errors) || 0) + 1;
     if (errors >= 6) {
-      return frame({ ...s, flow: null, error: `No se pudo comprobar el código: ${userFacingError(e)}` });
+      return frame({ ...s, flow: null, error: `Could not check the code: ${userFacingError(e)}` });
     }
     return {
       ...frame({ ...s, flow: { ...flow, errors } }),
@@ -297,20 +297,20 @@ async function pollFlow(ctx, s) {
     return frame({ ...s, flow: null, error: answer.message });
   }
 
-  let notice = "Sesión iniciada.";
+  let notice = "Signed in.";
   let error = null;
   let account = null;
   try {
     account = await refreshAccount(ctx);
   } catch (e) {
-    error = `Sesión iniciada, pero no se pudo leer el perfil: ${userFacingError(e)}`;
+    error = `Signed in, but the profile could not be read: ${userFacingError(e)}`;
   }
   try {
     const result = await runSync(ctx, { trigger: "manual" });
-    const linked = result.matched > 0 ? ` · ${result.matched} ya en tu biblioteca` : "";
-    notice = `Sesión iniciada. ${result.entries} juegos sincronizados${linked}.`;
+    const linked = result.matched > 0 ? ` · ${result.matched} already in your library` : "";
+    notice = `Signed in. ${result.entries} games synced${linked}.`;
   } catch (e) {
-    error = `Sesión iniciada, pero la sincronización falló: ${userFacingError(e)}`;
+    error = `Signed in, but the sync failed: ${userFacingError(e)}`;
   }
   account = (await loadAccount(ctx)) ?? account;
   const sync = summarize(await loadSync(ctx));
@@ -320,13 +320,13 @@ async function pollFlow(ctx, s) {
 async function syncFromSurface(ctx, s) {
   try {
     const result = await runSync(ctx, { trigger: "manual" });
-    const linked = result.matched > 0 ? ` · ${result.matched} ya en tu biblioteca` : "";
-    const added = result.added > 0 ? ` · ${result.added} nuevos` : "";
+    const linked = result.matched > 0 ? ` · ${result.matched} already in your library` : "";
+    const added = result.added > 0 ? ` · ${result.added} new` : "";
     return frame({
       ...s,
       account: (await loadAccount(ctx)) ?? s.account,
       sync: summarize(await loadSync(ctx)),
-      notice: `Sincronizados ${result.entries} juegos${added}${linked}.`,
+      notice: `Synced ${result.entries} games${added}${linked}.`,
       error: null,
     });
   } catch (e) {
@@ -337,7 +337,7 @@ async function syncFromSurface(ctx, s) {
 async function refreshFromSurface(ctx, s) {
   try {
     const account = await refreshAccount(ctx);
-    return frame({ ...s, account, notice: "Cuenta actualizada.", error: null });
+    return frame({ ...s, account, notice: "Account refreshed.", error: null });
   } catch (e) {
     return frame({ ...s, error: userFacingError(e) });
   }
@@ -347,7 +347,7 @@ async function signOutFromSurface(ctx, s) {
   try {
     await signOut(ctx);
     const fresh = await readState(ctx);
-    return frame({ ...fresh, notice: "Sesión cerrada.", error: null });
+    return frame({ ...fresh, notice: "Signed out.", error: null });
   } catch (e) {
     return frame({ ...s, error: userFacingError(e) });
   }

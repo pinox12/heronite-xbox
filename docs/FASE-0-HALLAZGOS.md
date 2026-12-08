@@ -1,103 +1,103 @@
-# Fase 0: hallazgos verificados en el código de Heronite
+# Phase 0: findings verified in the Heronite code
 
-Este documento cierra la Fase 0 del [PLAN](../PLAN.md) leyendo el código fuente de
-Heronite (rama `main`, versión 2.1.0) y sus extensiones oficiales. Sustituye los
-puntos marcados **[VERIFICAR]** por lo que el host hace realmente.
+This document closes Phase 0 of the [PLAN](../PLAN.md) by reading the Heronite
+source (branch `main`, version 2.1.0) and its official extensions. It replaces
+the points marked **[VERIFY]** with what the host actually does.
 
-## 1. Heronite ya tiene Xbox nativo (en Windows)
+## 1. Heronite already has native Xbox support (on Windows)
 
-El plan daba por hecho que Heronite no traía Xbox/Microsoft Store. **Ya no es
-cierto en 2.1.0**:
+The plan assumed Heronite did not ship Xbox/Microsoft Store support. **That is
+no longer true in 2.1.0**:
 
-- `crates/xbox` lee los paquetes de la Microsoft Store y de PC Game Pass que el
-  usuario tiene instalados, con `MicrosoftGame.config` o `xboxservices.config`,
-  y calcula su tamaño.
-- `app/src/services/xbox_library.rs` los lleva a la Colección y, si el usuario
-  inicia sesión, añade tiempo de juego, logros, arte y los juegos de PC del
-  historial que no están instalados.
-- La página `Xbox` de Heronite muestra esos juegos y permite abrir la app de
-  Xbox. Todo esto está apagado en Linux (`Feature::XboxStore` solo existe en
-  Windows).
-- Esa integración usa **el registro de aplicación de Heronite**
-  (`c8d70a4c-7469-4f4a-8dea-f98a3d12fe0c`, OAuth con PKCE en `login.live.com`) y
-  su propio archivo cifrado. El código dice expresamente que el registro de otro
-  programa no se debe tomar prestado.
+- `crates/xbox` reads the Microsoft Store and PC Game Pass packages the user
+  has installed, with `MicrosoftGame.config` or `xboxservices.config`, and
+  computes their size.
+- `app/src/services/xbox_library.rs` brings them into the Collection and, if
+  the user signs in, adds play time, achievements, art and the PC games from the
+  history that are not installed.
+- Heronite's `Xbox` page shows those games and can open the Xbox app. All of
+  this is disabled on Linux (`Feature::XboxStore` only exists on Windows).
+- That integration uses **Heronite's own application registration**
+  (`c8d70a4c-7469-4f4a-8dea-f98a3d12fe0c`, OAuth with PKCE at `login.live.com`)
+  and its own encrypted file. The code explicitly says another program's
+  registration must not be borrowed.
 
-Consecuencia para la extensión:
+Consequence for the extension:
 
-1. En **Windows** la extensión no debe duplicar lo que ya hace Heronite. Los
-   juegos instalados aparecen con `store = "xbox"`; la extensión los detecta por
-   título, no crea otra tarjeta y **no les pone la insignia Xbox** (ya son Xbox).
-2. En **Linux** no hay integración nativa: la extensión es la única forma de
-   ver la cuenta y el historial.
-3. La extensión usa **su propio registro de Entra** con device code. No reutiliza
-   el Client ID de Heronite.
+1. On **Windows** the extension must not duplicate what Heronite already does.
+   Installed games appear with `store = "xbox"`; the extension detects them by
+   title, does not create another card and **does not put the Xbox badge on
+   them** (they already are Xbox).
+2. On **Linux** there is no native integration: the extension is the only way
+   to see the account and the history.
+3. The extension uses **its own Entra registration** with device code. It does
+   not reuse Heronite's Client ID.
 
-## 2. Esquema real de `store.sync`
+## 2. The real `store.sync` schema
 
-Definido en `crates/ext/src/store_sync.rs` y aplicado por
+Defined in `crates/ext/src/store_sync.rs` and applied by
 `app/src/services/extensions/library_write.rs`.
 
 ```jsonc
 {
   "games": [
     {
-      "storeGameId": "string",      // obligatorio, estable para siempre
+      "storeGameId": "string",      // required, stable forever
       "title": "string",
-      "installed": false,           // Play si true, Install si false
-      "installPath": "/ruta",       // opcional
-      "playtimeMins": 120,          // opcional
-      "coverUrl": "https://...",    // opcional, solo https
-      "platform": "windows|linux|browser", // opcional, texto libre
+      "installed": false,           // Play if true, Install if false
+      "installPath": "/path",       // optional
+      "playtimeMins": 120,          // optional
+      "coverUrl": "https://...",    // optional, https only
+      "platform": "windows|linux|browser", // optional, free text
       "launch": {                   // StoreLaunchKind
-        "kind": "exec", "path": "/abs", "args": [], "cwd": "/opcional"
-        // o { "kind": "uri", "uri": "esquema://..." }
-        // o { "kind": "steam", "app_id": 1234 }
-        // o { "kind": "emulator", "emulator_id": "...", "rom_path": "..." }
-        // o { "kind": "none" }
+        "kind": "exec", "path": "/abs", "args": [], "cwd": "/optional"
+        // or { "kind": "uri", "uri": "scheme://..." }
+        // or { "kind": "steam", "app_id": 1234 }
+        // or { "kind": "emulator", "emulator_id": "...", "rom_path": "..." }
+        // or { "kind": "none" }
       },
-      "installPlan": {              // solo se guarda si installed = false
-        "kind": "handoff", "uri": "https://...", "label": "opcional"
-        // o { "kind": "download", "urls": ["https://..."], "dest_subdir": "...", "sha256": "..." }
-        // o { "kind": "script", "handler": "...", "args": {} }
-        // o { "kind": "copy", "handle_id": "...", "rel": "..." }
+      "installPlan": {              // only saved if installed = false
+        "kind": "handoff", "uri": "https://...", "label": "optional"
+        // or { "kind": "download", "urls": ["https://..."], "dest_subdir": "...", "sha256": "..." }
+        // or { "kind": "script", "handler": "...", "args": {} }
+        // or { "kind": "copy", "handle_id": "...", "rel": "..." }
       },
-      "extra": {}                   // opcional, se guarda en el overlay
+      "extra": {}                   // optional, saved in the overlay
     }
   ]
 }
 ```
 
-- Devuelve `{ added, updated, skippedRemoved, removed }`.
-- Máximo 5.000 juegos por llamada.
-- El `app_name` lo calcula el host: `ext-<store>-<fnv1a64(store, storeGameId)>`.
-  El `store` sale de `[library] store`; no se puede elegir desde el script.
-- Un juego eliminado por el usuario queda marcado en `removed.json` y no vuelve
-  a aparecer en sincronizaciones siguientes.
-- `store.removeOwned({ keys })` acepta el `key` del juego, su `app_name` o su
-  `storeGameId`. Solo borra juegos que añadió esa misma extensión.
-- `installed`, `playtimeMins` y `installPlan` se conservan entre sincronizaciones:
-  el plan se descarta cuando el juego pasa a `installed = true`.
+- Returns `{ added, updated, skippedRemoved, removed }`.
+- At most 5,000 games per call.
+- The host computes `app_name`: `ext-<store>-<fnv1a64(store, storeGameId)>`. The
+  `store` comes from `[library] store`; the script cannot choose it.
+- A game removed by the user is marked in `removed.json` and does not appear
+  again in later syncs.
+- `store.removeOwned({ keys })` accepts the game's `key`, its `app_name` or its
+  `storeGameId`. It only removes games added by that same extension.
+- `installed`, `playtimeMins` and `installPlan` are kept across syncs: the plan
+  is discarded when the game becomes `installed = true`.
 
-### Consecuencia para "deduplicar con Steam"
+### Consequence for "deduplicating with Steam"
 
-`store.sync` **siempre crea una entrada propia** (`ext-xbox-...`); no puede
-adoptar un juego existente de Steam ni el de la integración nativa de Xbox. Para
-no duplicar, esta extensión:
+`store.sync` **always creates its own entry** (`ext-xbox-...`); it cannot adopt
+an existing Steam game or one from the native Xbox integration. To avoid
+duplicates, this extension:
 
-1. lee la biblioteca con `games.query` (incluidos los juegos ocultos, para no
-   resucitarlos como una tarjeta nueva);
-2. si un título de Xbox coincide (título normalizado) con un juego que no es
-   suyo, no lo envía a `store.sync`;
-3. marca ese juego con `data.setGame({ gameKey, key: "owned", value: true })`, y
-   la insignia `[[contributes.card_badges]]` muestra "Xbox" en su tarjeta.
-   Excepciones: si la tarjeta ya es de Xbox (`store = "xbox"`, la integración
-   nativa), no se marca (sería repetir la misma tienda); si el juego está
-   oculto, tampoco (no se muestra en ninguna parte). Steam vende Java Edition
-   como "Minecraft", así que la entrada de Java Edition también busca ese
-   nombre antes de crear una tarjeta propia.
+1. reads the library with `games.query` (including hidden games, so they are
+   not resurrected as a new card);
+2. if an Xbox title matches (normalized title) a game that is not its own, it
+   does not send it to `store.sync`;
+3. marks that game with `data.setGame({ gameKey, key: "owned", value: true })`,
+   and the `[[contributes.card_badges]]` badge shows "Xbox" on its card.
+   Exceptions: if the card is already Xbox (`store = "xbox"`, the native
+   integration), it is not marked (that would repeat the same store); if the
+   game is hidden, it is not marked either (it is not shown anywhere). Steam
+   sells Java Edition as "Minecraft", so the Java Edition entry also looks for
+   that name before creating its own card.
 
-## 3. `[library]` (plugin de tienda)
+## 3. `[library]` (store plugin)
 
 ```toml
 [permissions.library]
@@ -105,174 +105,175 @@ store = true
 read = ["games", "hidden"]
 
 [library]
-store = "xbox"          # 2-24 letras minúsculas, dígitos y guiones
+store = "xbox"          # 2-24 lowercase letters, digits and hyphens
 name = "Microsoft / Xbox"
-playtime = "raise"      # o "initial"
+playtime = "raise"      # or "initial"
 install = ["handoff"]   # "download" | "handoff"
 ```
 
-`store = true` sin `[library]` es un error de manifiesto, y viceversa.
+`store = true` without `[library]` is a manifest error, and vice versa.
 
-## 4. `auth.oauth` en la práctica
+## 4. `auth.oauth` in practice
 
-No hay un flujo OAuth integrado con redirect. `auth.oauth = true` solo habilita:
+There is no built-in OAuth flow with a redirect. `auth.oauth = true` only
+enables:
 
-- `auth.openBrowser({ url })`, que abre un `https://` en el navegador del
-  sistema. Requiere un gesto del usuario (clic, comando).
-- El host entrega `heronite://ext/<id>/...` como evento `uri` si el manifiesto
-  declara `[activation] on = ["uri"]` y `[contributes] uri = true`. El payload
-  es `{ path, query }`.
+- `auth.openBrowser({ url })`, which opens an `https://` address in the system
+  browser. It requires a user gesture (click, command).
+- The host delivers `heronite://ext/<id>/...` as a `uri` event if the manifest
+  declares `[activation] on = ["uri"]` and `[contributes] uri = true`. The
+  payload is `{ path, query }`.
 
-Por eso la extensión usa **device code** (RFC 8628): no necesita redirect URI
-ni registrar `heronite://`; el usuario escribe un código en
-`microsoft.com/link`. Ventaja adicional: funciona igual en Linux y Windows.
+That is why the extension uses the **device code** flow (RFC 8628): it needs
+no redirect URI and does not register `heronite://`; the user types a code at
+`microsoft.com/link`. Extra advantage: it works the same on Linux and Windows.
 
-`[permissions.auth] web_login` no sirve aquí: guarda cookies de una página, no
-tokens OAuth.
+`[permissions.auth] web_login` does not help here: it stores cookies from a
+page, not OAuth tokens.
 
-## 5. Lanzar: qué admite de verdad
+## 5. Launching: what is really supported
 
-- `launch.start` solo lanza un juego que ya está en la biblioteca.
-- `StoreLaunchKind::uri` acaba en `browser_url` del sideload y el host lo trata
-  como **juego de navegador**: `build_browser` (en
-  `crates/launch/src/plan/build.rs`) solo acepta `http(s)://` o un host sin
-  esquema. `minecraft://` **no** se abre: Play responde "Unsupported browser
-  game URL".
-- `StoreLaunchKind::exec` exige una ruta absoluta y existente; sin
-  `[permissions.files]` la extensión no puede descubrirla.
-- `games.addLocal` exige un handle de carpeta concedido por el usuario; no sirve
-  para detectar instalaciones automáticamente.
-- La extensión no puede saber si un juego de Xbox está instalado: en Windows lo
-  sabe la integración nativa, que lee los paquetes.
+- `launch.start` only launches a game that is already in the library.
+- `StoreLaunchKind::uri` ends up in the sideload's `browser_url` and the host
+  treats it as a **browser game**: `build_browser` (in
+  `crates/launch/src/plan/build.rs`) only accepts `http(s)://` or a host
+  without a scheme. `minecraft://` does **not** open: Play answers "Unsupported
+  browser game URL".
+- `StoreLaunchKind::exec` requires an absolute path that exists; without
+  `[permissions.files]` the extension cannot discover it.
+- `games.addLocal` requires a folder handle granted by the user; it is not
+  usable to detect installations automatically.
+- The extension cannot know whether an Xbox game is installed: on Windows the
+  native integration knows, because it reads the packages.
 
-Decisiones de lanzamiento de la v1:
+v1 launch decisions:
 
-| Caso | Linux | Windows |
+| Case | Linux | Windows |
 | --- | --- | --- |
-| Minecraft Java | `exec` con la ruta del lanzador que configura el usuario, `installed: true`; sin ruta, `launch: none`, `installed: false` y plan `handoff` a la página de descarga | igual |
-| Bedrock/Dungeons/Dungeons II/Legends poseídos | entradas `launch: none`, `installed: false`, plan `handoff` a su ficha | igual, con `ms-windows-store://` si el ajuste está activo |
-| Juego del historial de Xbox | `launch: none`, `installed: false`, plan `handoff` a la ficha web | `launch: none`, `installed: false`, plan `handoff` a `ms-windows-store://` |
-| Juego instalado en Windows | lo lleva Heronite nativo; la extensión no crea tarjeta | igual |
-| Juego ya en Steam/Epic/GOG | no se duplica; insignia Xbox y menú "Abrir ficha en Microsoft Store" | igual |
+| Minecraft Java | `exec` with the launcher path the user configures, `installed: true`; without a path, `launch: none`, `installed: false` and a `handoff` plan to the download page | same |
+| Owned Bedrock/Dungeons/Dungeons II/Legends | `launch: none`, `installed: false`, `handoff` plan to their page | same, with `ms-windows-store://` if the setting is on |
+| Xbox history game | `launch: none`, `installed: false`, `handoff` plan to the web page | `launch: none`, `installed: false`, `handoff` plan to `ms-windows-store://` |
+| Game installed on Windows | handled by native Heronite; the extension creates no card | same |
+| Game already on Steam/Epic/GOG | not duplicated; Xbox badge and "Open Microsoft Store page" menu | same |
 
-La extensión no miente sobre `installed`: salvo Minecraft Java (con el
-ejecutable del lanzador configurado), sus entradas son "no instaladas". El plan de
-instalación apunta a la ficha de la Store, pero **Heronite 2.1.0 no lo ejecuta**:
-`library_write.rs` lo guarda en `extInstallPlan` y ningún código de `actions.rs`
-lo lee; `runtime.install` solo trata Steam/Epic y responde "This game has no
-install action." Por eso la v1 es listado + Minecraft Java. En los juegos que ya
-existen en otra tienda, el `game_menu` de la extensión abre su ficha web con
-`auth.openBrowser` (solo HTTPS). Cuando el host empiece a ejecutar los planes,
-Install abrirá la Store sin cambiar la extensión.
+The extension does not lie about `installed`: except for Minecraft Java (with
+the launcher executable configured), its entries are "not installed". The
+install plan points to the Store page, but **Heronite 2.1.0 does not run it**:
+`library_write.rs` saves it in `extInstallPlan` and no code in `actions.rs`
+reads it; `runtime.install` only handles Steam/Epic and answers "This game has
+no install action." That is why v1 is listing + Minecraft Java. For games that
+already exist in another store, the extension's `game_menu` opens their web
+page with `auth.openBrowser` (HTTPS only). When the host starts running the
+plans, Install will open the Store without changing the extension.
 
-Para las entradas propias no se ofrece ese menú: el `when` de `game_menu` solo
-puede leer datos por juego publicados con `data.setGame`, y escribirlos para
-miles de entradas dispara `recompute_badges` en cada escritura; además no hay
-`data.getGame` para que el comando resuelva la URL. Se guarda el mapa
-`gameKey -> ficha` en `storage` solo para los juegos ya existentes en otra
-tienda, que son pocos.
+That menu is not offered for the extension's own entries: the `game_menu`
+`when` can only read per-game data published with `data.setGame`, and writing
+it for thousands of entries triggers `recompute_badges` on every write; there
+is also no `data.getGame` for the command to resolve the URL. The
+`gameKey -> page` map is saved in `storage` only for games that already exist
+in another store, which are few.
 
-El dato `owned` lleva `sync = true`: el host lo guarda en el `synced.json` de la
-extensión y lo vuelve a publicar al registrarla, así que la insignia y el menú
-siguen ahí tras reiniciar (y viajan con Heronite Sync) sin esperar a la
-siguiente sincronización. Al cerrar sesión se pone a `null` para cada juego
-marcado y desaparecen.
+The `owned` data key has `sync = true`: the host saves it in the extension's
+`synced.json` and publishes it again when registering it, so the badge and the
+menu stay there after a restart (and travel with Heronite Sync) without waiting
+for the next sync. On sign-out it is set to `null` for each marked game and
+they disappear.
 
-El host no expone la plataforma al script, así que los ajustes tienen un
-interruptor "Este equipo es Windows" (por defecto apagado) que elige entre
-`ms-windows-store://pdp/?productid=...` y la ficha web en el plan de
-instalación. Minecraft Java usa otro ajuste de texto con la ruta absoluta del
-lanzador: se guarda como `launch: exec` y el host comprueba que el archivo
-exista al pulsar Play.
+The host does not expose the platform to the script, so the settings have a
+"This computer runs Windows" switch (off by default) that chooses between
+`ms-windows-store://pdp/?productid=...` and the web page in the install plan.
+Minecraft Java uses another text setting with the launcher's absolute path: it
+is saved as `launch: exec` and the host checks that the file exists when Play
+is pressed.
 
-## 6. Endpoints y datos confirmados
+## 6. Confirmed endpoints and data
 
-La cadena de la extensión coincide con la del código nativo de Heronite:
+The extension's chain matches Heronite's native code:
 
-- OAuth de Microsoft (la extensión: device code en
+- Microsoft OAuth (the extension: device code at
   `login.microsoftonline.com/consumers`, scope `XboxLive.signin offline_access`).
-- `POST user.auth.xboxlive.com/user/authenticate` con `RpsTicket: "d=<token>"`,
+- `POST user.auth.xboxlive.com/user/authenticate` with `RpsTicket: "d=<token>"`,
   `x-xbl-contract-version: 1`.
-- `POST xsts.auth.xboxlive.com/xsts/authorize` con `SandboxId: "RETAIL"` y
-  `RelyingParty: "http://xboxlive.com"`. Devuelve `Token`, `NotAfter` y
-  `DisplayClaims.xui[0]` con `uhs`, `xid` (XUID) y `gtg` (gamertag); por eso la
-  extensión **no** pide el perfil a `profile.xboxlive.com`.
+- `POST xsts.auth.xboxlive.com/xsts/authorize` with `SandboxId: "RETAIL"` and
+  `RelyingParty: "http://xboxlive.com"`. It returns `Token`, `NotAfter` and
+  `DisplayClaims.xui[0]` with `uhs`, `xid` (XUID) and `gtg` (gamertag); that is
+  why the extension does **not** request the profile from
+  `profile.xboxlive.com`.
 - `GET titlehub.xboxlive.com/users/xuid(<xuid>)/titles/titlehistory/decoration/detail,achievement,image,scid,productId?maxItems=1000`
-  con `Authorization: XBL3.0 x=<uhs>;<xsts>` y `x-xbl-contract-version: 2`.
-  Las decoraciones van en minúsculas, como en el código nativo. El historial es
-  lo jugado, no todo lo comprado.
-- `POST userstats.xboxlive.com/batch` con `MinutesPlayed` (lotes de 100) para el
-  tiempo de juego, también como el código nativo.
-- Minecraft: XSTS con `RelyingParty: rp://api.minecraftservices.com/` →
-  `POST api.minecraftservices.com/authentication/login_with_xbox` con
-  `identityToken: "XBL3.0 x=<uhs>;<token>"` → `GET /entitlements/mcstore` y
-  `GET /minecraft/profile` con Bearer.
-- Nombres de entitlement usados: `game_minecraft`/`product_minecraft` (Java),
-  algo con `bedrock` (Bedrock), `game_dungeons`/`product_dungeons`,
-  `game_dungeons_ii`/`product_dungeons_ii` (o cualquier `dungeons` seguido de
-  `2`/`ii`, porque el nombre de Dungeons II aún no es estable) y
-  `game_legends`/`product_legends`. Las fichas de la Store para las entradas
-  informativas son las de Minecraft para Windows (`9NBLGGH2JHXJ`), Dungeons
-  (`9NB6BVL3MTG4`), Dungeons II (`9P5786PJB9RP`) y Legends (`9NF0D13RPX5L`).
-- Los títulos con `type = "Game"` y `devices` con `PC` son los que un PC puede
-  instalar. Por defecto la extensión solo añade esos; el ajuste
-  "Incluir aplicaciones y juegos solo de consola" enseña el resto.
-- Código de error útil: `2148916233` = la cuenta no tiene perfil de Xbox;
-  `2148916238` = restricciones familiares.
+  with `Authorization: XBL3.0 x=<uhs>;<xsts>` and `x-xbl-contract-version: 2`.
+  The decorations are lowercase, as in the native code. The history is what has
+  been played, not everything bought.
+- `POST userstats.xboxlive.com/batch` with `MinutesPlayed` (batches of 100) for
+  play time, also like the native code.
+- Minecraft: XSTS with `RelyingParty: rp://api.minecraftservices.com/` →
+  `POST api.minecraftservices.com/authentication/login_with_xbox` with
+  `identityToken: "XBL3.0 x=<uhs>;<token>"` → `GET /entitlements/mcstore` and
+  `GET /minecraft/profile` with Bearer.
+- Entitlement names used: `game_minecraft`/`product_minecraft` (Java),
+  anything with `bedrock` (Bedrock), `game_dungeons`/`product_dungeons`,
+  `game_dungeons_ii`/`product_dungeons_ii` (or any `dungeons` followed by
+  `2`/`ii`, because the Dungeons II name is not stable yet) and
+  `game_legends`/`product_legends`. The Store pages for the informational
+  entries are Minecraft for Windows (`9NBLGGH2JHXJ`), Dungeons
+  (`9NB6BVL3MTG4`), Dungeons II (`9P5786PJB9RP`) and Legends (`9NF0D13RPX5L`).
+- Titles with `type = "Game"` and `devices` containing `PC` are the ones a PC
+  can install. By default the extension only adds those; the "Include apps and
+  console-only games" setting shows the rest.
+- Useful error code: `2148916233` = the account has no Xbox profile;
+  `2148916238` = family restrictions.
 
-## 7. Límites y permisos confirmados
+## 7. Confirmed limits and permissions
 
-- `http.*` puede llevar cabeceras propias (`Authorization`, `x-xbl-contract-version`);
-  solo están prohibidas `host`, `cookie`, `content-length`, `transfer-encoding`,
-  `connection`, `proxy-*`.
-- Presupuesto por llamada: 32 peticiones y 6 MiB. `backgroundTick`: 300 s.
-- `[permissions.background] every` mínimo 15 min; `rate` máximo 10/s.
-- `ui`, `settings`, `storage`, `data`, `log`, `assets`, `text` y `app` están
-  siempre concedidos; no hay tabla de permisos para ellos.
-- `[permissions.network] hosts` admite `*.xboxlive.com` (subdominios, no el
-  dominio raíz). Los endpoints usados son todos subdominios.
-- Los secretos (`secrets.*`) van al keyring del sistema y requieren
+- `http.*` may carry its own headers (`Authorization`, `x-xbl-contract-version`);
+  only `host`, `cookie`, `content-length`, `transfer-encoding`, `connection`,
+  `proxy-*` are forbidden.
+- Per-call budget: 32 requests and 6 MiB. `backgroundTick`: 300 s.
+- `[permissions.background] every` minimum 15 min; `rate` maximum 10/s.
+- `ui`, `settings`, `storage`, `data`, `log`, `assets`, `text` and `app` are
+  always granted; there is no permission table for them.
+- `[permissions.network] hosts` accepts `*.xboxlive.com` (subdomains, not the
+  root domain). The endpoints used are all subdomains.
+- Secrets (`secrets.*`) go to the system keyring and require
   `[permissions.auth] secrets = true`.
-- `[[data]] key` debe empezar por minúscula y usar solo minúsculas, dígitos, `_`
-  y `.` (por eso la clave es `last_sync`, no `lastSync`).
-- Las cabeceras de un `schedule` son `delay_ms` y `action` (serde no renombra los
-  campos de las variantes del enum).
+- `[[data]] key` must start with a lowercase letter and use only lowercase
+  letters, digits, `_` and `.` (that is why the key is `last_sync`, not
+  `lastSync`).
+- The headers of a `schedule` are `delay_ms` and `action` (serde does not
+  rename the enum variant fields).
 
-## 8. Validación real
+## 8. Real validation
 
-La CLI Linux extraída del AppImage 2.1.0
-(`heronite-rs ext check xbox-store`) carga el manifiesto y **también importa y
-compila los módulos**. Con esta extensión:
+The Linux CLI extracted from the 2.1.0 AppImage
+(`heronite-rs ext check xbox-store`) loads the manifest and **also imports and
+compiles the modules**. With this extension:
 
 ```text
 Microsoft / Xbox 0.1.0 (xbox-store) by Pinox
 ok: it would install
 ```
 
-`heronite-rs ext pack xbox-store dist` genera
+`heronite-rs ext pack xbox-store dist` generates
 `xbox-store-0.1.0.heronite-ext` (SHA-256
-`964e02628dd12766b7bc64879bf692fa2911b3b5e405a542f129290255d00146`). La lógica
-se prueba además con el banco de pruebas del repositorio (`node tests/test.mjs`),
-que simula `ctx.call`, la cadena XSTS (incluido el token de usuario reutilizado
-entre relying parties), el titlehub, `userstats`, `store.sync`, la
-deduplicación, la insignia, el menú "Abrir ficha en Microsoft Store" y las
-acciones de la página.
+`ad71accb44495537fad951f3da3619055291ed120fc4f750db1a2ab5517e2ff2`). The logic
+is also tested with the repository's test bench (`node tests/test.mjs`), which
+simulates `ctx.call`, the XSTS chain (including the user token reused across
+relying parties), titlehub, `userstats`, `store.sync`, deduplication, the
+badge, the "Open Microsoft Store page" menu and the page actions.
 
-## 9. Licencia
+## 9. License
 
-Heronite es GPL-3.0. Las extensiones corren en un proceso aparte y no enlazan
-código con el launcher, así que no hay obligación técnica de GPL. Se usa
-GPL-3.0 para alinearse con el plan y con el proyecto; el `LICENSE` incluido es
-el texto de la GPL-3.0.
+Heronite is GPL-3.0. Extensions run in a separate process and do not link code
+with the launcher, so there is no technical GPL obligation. GPL-3.0 is used to
+align with the plan and the project; the included `LICENSE` is the GPL-3.0
+text.
 
-## 10. Lo que sigue dependiendo de terceros
+## 10. What still depends on third parties
 
-- **Registro en Entra**: cada usuario (o el publicador) debe crear una app
-  "Personal Microsoft accounts only" con *public client flows* y poner su
-  Client ID en los ajustes. No se puede automatizar desde la extensión.
-- **API de Minecraft**: una app nueva recibe `403` hasta que Microsoft aprueba
-  el acceso. La extensión lo detecta y sigue funcionando sin la parte de
-  Minecraft.
-- **Titlehub** devuelve el historial de títulos jugados, no "todo lo comprado".
-  La extensión lo documenta en la interfaz y combina titlehub + entitlements de
-  Minecraft.
+- **Entra registration**: each user (or the publisher) must create a
+  "Personal Microsoft accounts only" app with *public client flows* and put its
+  Client ID in the settings. It cannot be automated from the extension.
+- **Minecraft API**: a new app receives `403` until Microsoft approves access.
+  The extension detects it and keeps working without the Minecraft part.
+- **Titlehub** returns the history of played titles, not "everything bought".
+  The extension documents it in the interface and combines titlehub +
+  Minecraft entitlements.

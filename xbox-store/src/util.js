@@ -4,7 +4,7 @@
 /** The message of an error from a host call, or its text. */
 export function errText(e) {
   if (e && typeof e === "object" && "message" in e) return String(e.message);
-  return String(e ?? "error desconocido");
+  return String(e ?? "unknown error");
 }
 
 /**
@@ -38,17 +38,17 @@ export function formatDateTime(ms) {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-/** "hace un momento", "hace 12 min", "hace 3 h", "hace 5 días". */
+/** "just now", "12 min ago", "3 h ago", "5 days ago". */
 export function ago(ms, now = Date.now()) {
   const n = Number(ms);
   if (!n || !isFinite(n)) return "";
   const mins = Math.max(0, Math.floor((now - n) / 60e3));
-  if (mins < 1) return "hace un momento";
-  if (mins < 60) return `hace ${mins} min`;
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `hace ${hours} h`;
+  if (hours < 24) return `${hours} h ago`;
   const days = Math.floor(hours / 24);
-  return days === 1 ? "hace 1 día" : `hace ${days} días`;
+  return days === 1 ? "1 day ago" : `${days} days ago`;
 }
 
 /**

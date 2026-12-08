@@ -87,7 +87,7 @@ export function devicesOf(title) {
 export async function fetchTitles(ctx, { maxPages = MAX_PAGES, onPage } = {}) {
   const token = await xstsToken(ctx);
   if (!token.xuid) {
-    throw new AuthError("Xbox no devolvió el XUID de la cuenta; vuelve a iniciar sesión.", "no_xuid");
+    throw new AuthError("Xbox did not return the account's XUID; sign in again.", "no_xuid");
   }
 
   const out = [];
@@ -103,13 +103,13 @@ export async function fetchTitles(ctx, { maxPages = MAX_PAGES, onPage } = {}) {
     if (r.status === 404) break;
     if (r.status === 401) {
       invalidateXsts();
-      throw new AuthError("La sesión de Xbox caducó. Vuelve a sincronizar.", "titlehub");
+      throw new AuthError("The Xbox session expired. Sync again.", "titlehub");
     }
     if (r.status === 429) {
-      throw new AuthError("Xbox está limitando las peticiones; inténtalo en unos minutos.", "titlehub");
+      throw new AuthError("Xbox is rate limiting requests; try again in a few minutes.", "titlehub");
     }
     if (r.status !== 200) {
-      throw new AuthError(`No se pudo leer el historial de Xbox (${r.status}).`, "titlehub");
+      throw new AuthError(`Could not read the Xbox history (${r.status}).`, "titlehub");
     }
 
     const titles = Array.isArray(r.data?.titles) ? r.data.titles : [];
@@ -153,7 +153,7 @@ export async function fetchMinutes(ctx, titles) {
       // Play time is a bonus: the library syncs without it.
       if (r.status === 401) {
         invalidateXsts();
-        throw new AuthError("La sesión de Xbox caducó. Vuelve a sincronizar.", "userstats");
+        throw new AuthError("The Xbox session expired. Sync again.", "userstats");
       }
       break;
     }

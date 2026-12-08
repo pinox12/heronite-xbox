@@ -15,7 +15,7 @@ export async function saveAccount(ctx, account) {
   try {
     await ctx.call("storage.set", { key: ACCOUNT_KEY, value: account });
   } catch (e) {
-    await ctx.call("log.warn", { message: `guardando la cuenta: ${e}` });
+    await ctx.call("log.warn", { message: `saving the account: ${e}` });
   }
 }
 
@@ -28,7 +28,7 @@ export async function saveSync(ctx, sync) {
   try {
     await ctx.call("storage.set", { key: SYNC_KEY, value: sync });
   } catch (e) {
-    await ctx.call("log.warn", { message: `guardando la sincronización: ${e}` });
+    await ctx.call("log.warn", { message: `saving the sync: ${e}` });
   }
 }
 
@@ -58,17 +58,17 @@ export async function publishCachedStatus(ctx) {
     loadSync(ctx),
   ]);
   if (!connected) {
-    await publishStatus(ctx, { tone: "muted", text: "Sin sesión: inicia sesión con tu cuenta Microsoft." });
+    await publishStatus(ctx, { tone: "muted", text: "Signed out: sign in with your Microsoft account." });
   } else {
-    const who = account?.gamertag ? `Conectado como ${account.gamertag}` : "Cuenta Microsoft conectada";
+    const who = account?.gamertag ? `Signed in as ${account.gamertag}` : "Microsoft account connected";
     await publishStatus(ctx, { tone: "success", text: `${who}.` });
   }
   if (sync?.at) {
     const games = Number(sync.total) || 0;
     const matched = Number(sync.matched) || 0;
-    const extra = matched > 0 ? ` · ${matched} ya estaban en la biblioteca` : "";
-    await publishLastSync(ctx, { tone: "info", text: `${formatDateTime(sync.at)} · ${games} juegos${extra}.` });
+    const extra = matched > 0 ? ` · ${matched} were already in the library` : "";
+    await publishLastSync(ctx, { tone: "info", text: `${formatDateTime(sync.at)} · ${games} games${extra}.` });
   } else {
-    await publishLastSync(ctx, { tone: "muted", text: "Todavía no se ha sincronizado la biblioteca." });
+    await publishLastSync(ctx, { tone: "muted", text: "The library has not been synced yet." });
   }
 }

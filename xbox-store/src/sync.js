@@ -28,7 +28,7 @@ import {
 import { breathe, clip, errText, formatDateTime, normalizeTitle } from "./util.js";
 
 const LIBRARY_PAGE = 500;
-/** `store.sync` refuses more than 5.000 games; leave room for Minecraft. */
+/** `store.sync` refuses more than 5,000 games; leave room for Minecraft. */
 const MAX_GAMES = 4950;
 
 /** The message a person can act on for `e` (short enough for a banner). */
@@ -87,7 +87,7 @@ async function doSync(ctx, { trigger = "manual" } = {}) {
 
   // Fail before the network work if there is no session at all.
   if (!(await hasSession(ctx))) {
-    throw new AuthError("Inicia sesión con tu cuenta Microsoft.", "login_required");
+    throw new AuthError("Sign in with your Microsoft account.", "login_required");
   }
 
   const account = await fetchAccount(ctx);
@@ -110,7 +110,7 @@ async function doSync(ctx, { trigger = "manual" } = {}) {
   // A different account may really have an empty history, so it is not kept.
   const sameAccount = !previousAccount?.xuid || previousAccount.xuid === account.xuid;
   if (titles.length === 0 && sameAccount && Array.isArray(previous?.known) && previous.known.length > 0) {
-    throw new AuthError("Xbox no devolvió títulos; la biblioteca no se ha cambiado.", "titlehub_empty");
+    throw new AuthError("Xbox returned no titles; the library was not changed.", "titlehub_empty");
   }
 
   const wanted = titles.filter((title) => wantedTitle(title, { all: settings.includeApps }));
@@ -121,7 +121,7 @@ async function doSync(ctx, { trigger = "manual" } = {}) {
     try {
       minutes = await fetchMinutes(ctx, wanted);
     } catch (e) {
-      await ctx.call("log.debug", { message: `tiempo de juego de Xbox: ${errText(e)}` });
+      await ctx.call("log.debug", { message: `Xbox play time: ${errText(e)}` });
     }
   }
 
@@ -231,7 +231,7 @@ async function doSync(ctx, { trigger = "manual" } = {}) {
       const answer = await ctx.call("store.removeOwned", { keys: stale });
       removed = Number(answer?.removed) || 0;
     } catch (e) {
-      await ctx.call("log.warn", { message: `quitando juegos de Xbox: ${errText(e)}` });
+      await ctx.call("log.warn", { message: `removing Xbox games: ${errText(e)}` });
     }
   }
 
@@ -242,7 +242,7 @@ async function doSync(ctx, { trigger = "manual" } = {}) {
       try {
         await ctx.call("data.setGame", { gameKey: key, key: "owned", value: null });
       } catch (e) {
-        await ctx.call("log.debug", { message: `insignia ${key}: ${errText(e)}` });
+        await ctx.call("log.debug", { message: `badge ${key}: ${errText(e)}` });
       }
     }
   }
@@ -251,7 +251,7 @@ async function doSync(ctx, { trigger = "manual" } = {}) {
       try {
         await ctx.call("data.setGame", { gameKey: key, key: "owned", value: true });
       } catch (e) {
-        await ctx.call("log.debug", { message: `insignia ${key}: ${errText(e)}` });
+        await ctx.call("log.debug", { message: `badge ${key}: ${errText(e)}` });
       }
     }
   }
@@ -297,12 +297,12 @@ async function doSync(ctx, { trigger = "manual" } = {}) {
   };
   await saveSync(ctx, sync);
 
-  const who = gamertag ? `Conectado como ${gamertag}.` : "Cuenta de Xbox conectada.";
+  const who = gamertag ? `Signed in as ${gamertag}.` : "Xbox account connected.";
   await publishStatus(ctx, { tone: "success", text: who });
-  const linked = matched.size > 0 ? ` · ${matched.size} ya en tu biblioteca` : "";
+  const linked = matched.size > 0 ? ` · ${matched.size} already in your library` : "";
   await publishLastSync(ctx, {
     tone: "info",
-    text: `${formatDateTime(now)} · ${entries.length} juegos de Xbox${linked}.`,
+    text: `${formatDateTime(now)} · ${entries.length} Xbox games${linked}.`,
   });
 
   return { gamertag, entries: entries.length, matched: matched.size, added, updated, removed, minecraft };
@@ -337,7 +337,7 @@ export async function signOut(ctx) {
     try {
       await ctx.call("store.removeOwned", { keys });
     } catch (e) {
-      await ctx.call("log.warn", { message: `quitando juegos de Xbox: ${errText(e)}` });
+      await ctx.call("log.warn", { message: `removing Xbox games: ${errText(e)}` });
     }
   }
   for (const key of Array.isArray(sync?.badged) ? sync.badged : []) {
@@ -350,6 +350,6 @@ export async function signOut(ctx) {
 
   await clearSession(ctx);
   await clearStorage(ctx);
-  await publishStatus(ctx, { tone: "muted", text: "Sin sesión: inicia sesión con tu cuenta Microsoft." });
-  await publishLastSync(ctx, { tone: "muted", text: "Todavía no se ha sincronizado la biblioteca." });
+  await publishStatus(ctx, { tone: "muted", text: "Signed out: sign in with your Microsoft account." });
+  await publishLastSync(ctx, { tone: "muted", text: "The library has not been synced yet." });
 }
