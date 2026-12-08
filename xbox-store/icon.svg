@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Microsoft / Xbox">
+  <rect width="256" height="256" rx="58" fill="#0D1512"/>
+  <circle cx="128" cy="128" r="88" fill="#107C10"/>
+  <path
+    fill="#F3FFF6"
+    d="M78 88h100c22 0 38 17 38 38 0 31-21 44-36 26l-13-17H89l-13 17c-15 18-36 5-36-26 0-21 16-38 38-38z"
+  />
+  <g fill="#107C10">
+    <rect x="82" y="111" width="10" height="34" rx="3"/>
+    <rect x="70" y="123" width="34" height="10" rx="3"/>
+    <circle cx="160" cy="116" r="7"/>
+    <circle cx="176" cy="128" r="7"/>
+    <circle cx="160" cy="140" r="7"/>
+    <circle cx="144" cy="128" r="7"/>
+  </g>
+</svg>
